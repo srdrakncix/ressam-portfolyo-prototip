@@ -7,6 +7,7 @@ Kullanım:  python build.py <sablon.html> <cikti.html>
 Base64 görseller asla şablonda durmaz — böylece tasarım dosyası okunabilir kalır.
 """
 import json, re, sys, io, os, base64
+import kenar
 from PIL import Image, ImageFilter
 import ceviri as T
 import site_veri as V
@@ -191,6 +192,12 @@ def build_data():
                   f'"{seri_anahtarlari[0]}" serisine kondu.')
             k['seri'] = seri_anahtarlari[0]
         im = Image.open(os.path.join(GORSEL_DIZIN, k['gorsel'])).convert('RGB')
+        # Kenardaki düz siyah/beyaz aktarma şeridi (kenar.py). Oran, ton ve
+        # bütün boylar kırpılmış görselden: ölçü denetimi de doğru orana bakar.
+        _b, _k = kenar.kutu(im)
+        if any(_k.values()):
+            im = im.crop(_b)
+            print('kenar  %s: %s px kirpildi' % (k['slug'], ', '.join('%s %d' % kv for kv in _k.items() if kv[1])))
         o0 = k.get('olcu') or {}
         olcu_var = bool(o0.get('yukseklik_cm') and o0.get('genislik_cm'))
         if olcu_var:
@@ -209,7 +216,11 @@ def build_data():
         # ortadan kopuyordu. Bir olcu ifadesi hicbir zaman ikiye ayrilmamali.
         NB = '\u00a0'
         kol = (k.get('koleksiyon') or {})
-        ortam = (k.get('ortam_gorseli') or '').strip()
+        # "Sergide" (ortam) görseli KALDIRILDI (ressamın kararı, Kasım 2026:
+        # "gerek olmadığını düşünüyorum"). Kayıtlardaki ortam_gorseli alanı
+        # ve dosyalar duruyor ama okunmuyor; site her yerde eserin kendisini
+        # gösteriyor (menü önizlemesi, ana sayfa kartı, eser sayfası).
+        ortam = ''
 
         # Kunye olcusu ile fotografin orani uyusmuyor mu? Artik EKRANDA
         # bir sey bozmuyor -- galeri gorseli kendi oraninda ciziyor, ne
@@ -403,7 +414,7 @@ def write_assets(data, out_dir):
                 break
         if kaynak:
             with Image.open(kaynak) as ana:
-                ana = ana.convert('RGB')
+                ana = kenar.kirp(ana.convert('RGB'))
                 parcalar = []
                 for boy in DUYARLI_BOYLAR:
                     if boy > ana.width:
@@ -421,40 +432,6 @@ def write_assets(data, out_dir):
                     parcalar.append('%s %dw' % (w['src'], ana.width))
                     w['srcset'] = ', '.join(parcalar)
 
-        # Ortam gorseli (Smartist ev maketi): eserin YERINE gecmiyor, yanina
-        # dusuyor. Detay sayfasinda ikinci kare olarak gosteriliyor.
-        if w.get('ortamSrc'):
-            ham = base64.b64decode(w['ortamSrc'].split(',', 1)[1])
-            oad = f"ortam-{w['id']}.webp"
-            with open(os.path.join(adir, oad), 'wb') as f:
-                f.write(ham)
-            total += len(ham)
-            w['ortam'] = 'assets/' + oad
-            # Oda kurgusu ana sayfadaki giris kartinda 310x200'e
-            # ciziliyor; 1672 px'lik dosya orada gereksiz.
-            okaynak = None
-            for uz in ('.webp', '.jpg', '.jpeg', '.png'):
-                aday = os.path.join(GORSEL_DIZIN, 'ortam-' + w['id'] + uz)
-                if os.path.exists(aday):
-                    okaynak = aday
-                    break
-            if okaynak:
-                with Image.open(okaynak) as oa:
-                    oa = oa.convert('RGB')
-                    op = []
-                    for boy in (540, 810):
-                        if boy > oa.width:
-                            continue
-                        k = oa.copy()
-                        k.thumbnail((boy, boy * 10), Image.LANCZOS)
-                        ad3 = 'ortam-%s-%d.webp' % (w['id'], boy)
-                        k.save(os.path.join(adir, ad3), 'WEBP',
-                               quality=TAM_KALITE, method=6)
-                        total += os.path.getsize(os.path.join(adir, ad3))
-                        op.append('assets/%s %dw' % (ad3, k.width))
-                    if op:
-                        op.append('%s %dw' % (w['ortam'], oa.width))
-                        w['ortamSrcset'] = ', '.join(op)
         w.pop('ortamSrc', None)
     return total
 

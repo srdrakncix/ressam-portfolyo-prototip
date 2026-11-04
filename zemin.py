@@ -421,7 +421,8 @@ def panelden(secim, gorsel_dizin, hedef_dizin, eser_gorseli=None):
         if not ad or not os.path.exists(yol):
             print('UYARI  zemin kaynagi yok (%s) -- hazir desen kaliyor' % (ad or secim.get('eser')))
             return None
-        S = serit_kes(Image.open(yol).convert('RGB'), float(secim.get('x', 0.5)))
+        import kenar
+        S = serit_kes(kenar.kirp(Image.open(yol).convert('RGB')), float(secim.get('x', 0.5)))
         ne = '%s %s, x=%.2f' % (tur, ad, float(secim.get('x', 0.5)))
     # Şerit ekranda ~1100 px boyda gösteriliyor; daha büyüğü yalnız bayt.
     if S.height > 1300:

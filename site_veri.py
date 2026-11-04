@@ -44,7 +44,7 @@ YAZILAR = (
     # yapım aşaması sayfası (site kapalıyken ziyaretçinin gördüğü)
     'yakinda_teknik', 'yakinda_mesaj', 'yakinda_alt',
     # eser künyesi ve galeri
-    'lbl_year', 'lbl_medium', 'lbl_size', 'lbl_series', 'kare_ortam',
+    'lbl_year', 'lbl_medium', 'lbl_size', 'lbl_series',
     'gal_exit', 'gal_all', 'gal_close', 'gal_empty', 'coll_soon',
     'zoom_ipucu', 'zoom_ipucu_fare',
 )

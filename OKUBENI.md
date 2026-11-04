@@ -44,6 +44,15 @@ derlemeyi açık bir mesajla durdurur (site son hâlinde kalır).
 kapıcı ve şifreli giriş denemeleri. GitHub Actions da Cloudflare de derlemeden
 sonra bunu koşar; düşerse yeni sürüm yayına çıkmaz.
 
+**Fotoğraf kenarı** (`kenar.py`): fotoğrafların kenarındaki düz siyah/beyaz
+aktarma şeridi derlemede (ve panelde yüklerken) kırpılır. Yalnız düz, siyah
+ya da beyaz ve ince (kenarın %1,5'inden önce biten) şerit gider; boyaya
+dokunulmaz. "Sergide" (ortam) görseli Kasım 2026'da kaldırıldı (ressamın
+kararı): kayıtlardaki `ortam_gorseli` alanı okunmuyor.
+
+**Denemeler** (`denemeler/`, tarayıcı + sahte GitHub, gerçek siteye dokunmaz):
+`kayit_testi.py`, `yukleme_testi.py`, `eser_gorunumu_testi.py`.
+
 **Site kapalıyken** (`yayin.acik = false`) asıl site saglam.fr/onizleme/
 altında da yayınlanır: bağlantısız, noindex, robots.txt'de kapalı — ressam
 değişikliğini orada görür.

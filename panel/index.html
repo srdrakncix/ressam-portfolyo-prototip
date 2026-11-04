@@ -319,11 +319,6 @@ details.kisim > summary::-webkit-details-marker { display: none; }
 details.kisim > summary::before { content: "▸ "; color: var(--soluk); }
 details.kisim[open] > summary::before { content: "▾ "; }
 details.kisim > .ic { padding-top: 12px; }
-.ortam-kutu { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.ortam-kutu .kucuk-resim {
-  width: 140px; height: 100px; background: #ecebe6; border-radius: 8px; display: grid; place-items: center; overflow: hidden;
-}
-.ortam-kutu .kucuk-resim img { max-width: 100%; max-height: 100%; object-fit: contain; }
 
 /* ── satır listeleri (sergiler, yayınlar …) ── */
 .satirlar { display: flex; flex-direction: column; gap: 10px; }
@@ -660,7 +655,6 @@ const YAZI_ETIKET = {
   yakinda_alt: ['Alt satır', 'yapım aşaması sayfası'],
   lbl_year: ['“Yıl” etiketi', 'eser bilgisinde'], lbl_medium: ['“Teknik” etiketi', 'eser bilgisinde'],
   lbl_size: ['“Ölçü” etiketi', 'eser bilgisinde'], lbl_series: ['“Seri” etiketi', 'eser bilgisinde'],
-  kare_ortam: ['İkinci görselin başlığı', 'eserin “sergide” görseli'],
   gal_exit: ['Ana sayfaya dönüş', 'galerideki menü'], gal_all: ['“Tümü” düğmesi', 'galeri'],
   gal_close: ['“Kapat” düğmesi', 'galeri'], gal_empty: ['Boş seri yazısı', 'galeri'],
   coll_soon: ['Koleksiyon sayfası boşken', ''],
@@ -674,7 +668,7 @@ const YAZI_GRUP = [
   ['Sanatçı sayfaları', ['exh_solo', 'exh_group']],
   ['Eser durumları', ['avail_studio', 'avail_private', 'avail_gone']],
   ['Yapım aşaması sayfası (site kapalıyken)', ['yakinda_teknik', 'yakinda_mesaj', 'yakinda_alt']],
-  ['Eser bilgisi ve galeri', ['lbl_year', 'lbl_medium', 'lbl_size', 'lbl_series', 'kare_ortam',
+  ['Eser bilgisi ve galeri', ['lbl_year', 'lbl_medium', 'lbl_size', 'lbl_series',
                               'gal_exit', 'gal_all', 'gal_close', 'gal_empty', 'coll_soon',
                               'zoom_ipucu', 'zoom_ipucu_fare']],
 ];
@@ -1099,6 +1093,34 @@ function resim(slug, alan, boy, yuklenince) {
 
 /* Fotoğraf tarayıcıda hazırlanıyor: yönü düzeltiliyor (telefon EXIF'i),
    küçültülüyor, WebP'ye çevriliyor. WebP yazamayan tarayıcıda JPEG. */
+/* Fotoğraf kenarındaki düz siyah/beyaz aktarma şeridi (kenar.py ile AYNI
+   kural ve sayılar; denetim.py karşılaştırıyor). Boyaya dokunmaz: yalnız
+   düz, siyah/beyaz ve ince (kenarın %1,5'inden önce biten) şerit gider. */
+const KENAR = { sapma: 14, koyu: 70, acik: 235, enFazla: 0.015 };
+function kenarSerit(x, en, boy, kenar) {
+  const uzun = (kenar === 'ust' || kenar === 'alt') ? boy : en;
+  const sinir = Math.max(1, Math.floor(uzun * KENAR.enFazla));
+  for (let i = 0; i <= sinir; i++) {
+    const d = kenar === 'ust' ? x.getImageData(0, i, en, 1) : kenar === 'alt' ? x.getImageData(0, boy - 1 - i, en, 1)
+            : kenar === 'sol' ? x.getImageData(i, 0, 1, boy) : x.getImageData(en - 1 - i, 0, 1, boy);
+    const a = d.data, n = a.length / 4, top = [0, 0, 0], kare = [0, 0, 0];
+    for (let j = 0; j < a.length; j += 4) for (let c = 0; c < 3; c++) { top[c] += a[j + c]; kare[c] += a[j + c] * a[j + c]; }
+    const ort = top.map((t) => t / n), sap = kare.map((q, c) => Math.sqrt(Math.max(0, q / n - ort[c] * ort[c])));
+    const duz = Math.max(...sap) <= KENAR.sapma && (Math.max(...ort) <= KENAR.koyu || Math.min(...ort) >= KENAR.acik);
+    if (!duz) return i === 0 ? 0 : Math.min(i + 1, sinir);
+  }
+  return 0;
+}
+function kenarKirp(c) {
+  const x = c.getContext('2d', { willReadFrequently: true }), en = c.width, boy = c.height;
+  const k = { ust: kenarSerit(x, en, boy, 'ust'), alt: kenarSerit(x, en, boy, 'alt'),
+              sol: kenarSerit(x, en, boy, 'sol'), sag: kenarSerit(x, en, boy, 'sag') };
+  if (!k.ust && !k.alt && !k.sol && !k.sag) return c;
+  const y = tuval(en - k.sol - k.sag, boy - k.ust - k.alt);
+  y.getContext('2d').drawImage(c, k.sol, k.ust, y.width, y.height, 0, 0, y.width, y.height);
+  return y;
+}
+
 async function gorselHazirla(dosya) {
   let bmp;
   try {
@@ -1109,11 +1131,12 @@ async function gorselHazirla(dosya) {
     throw new Error('“' + dosya.name + '” açılamadı. JPG ya da PNG deneyin.');
   }
   const k = Math.min(1, EN_BUYUK / Math.max(bmp.width, bmp.height));
-  const c = document.createElement('canvas');
+  let c = document.createElement('canvas');
   c.width = Math.round(bmp.width * k);
   c.height = Math.round(bmp.height * k);
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
   if (bmp.close) bmp.close();
+  c = kenarKirp(c);
   const al = (tip, kalite) => new Promise((ok) => c.toBlob(ok, tip, kalite));
   let blob = await al('image/webp', 0.9), uz = 'webp';
   if (!blob || blob.type !== 'image/webp') { blob = await al('image/jpeg', 0.92); uz = 'jpg'; }
@@ -1139,7 +1162,7 @@ function yeniKayit(slug, baslik) {
     slug: slug, sira: sirali().length + 1, baslik: baslik,
     gloss: { en: '', fr: '' }, seri: (T.site.seriler[0] || {}).anahtar || 'eserler',
     yil: null, durum: '', olcu: null, koleksiyon: { ad: '', yil: null },
-    gorsel: '', ortam_gorseli: '', not: { tr: '', en: '', fr: '' }, kaynak_kredisi: '',
+    gorsel: '', not: { tr: '', en: '', fr: '' }, kaynak_kredisi: '',
   };
 }
 
@@ -1796,26 +1819,6 @@ function cizCekmece() {
     secmeli(T.site.seriler.map((s) => [s.anahtar, s.ad.tr || s.ad.en || s.ad.fr || s.anahtar]), r.seri,
       (k) => { r.seri = k; degisti(); cizCekmece(); })) : '';
 
-  /* ortam görseli (isteğe bağlı) */
-  const ortamKutu = h('div', { class: 'ortam-kutu' });
-  const ortamSec = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async (e) => {
-    const d = e.target.files[0];
-    if (!d) return;
-    yukleniyor.add(r.slug); cubukYaz();
-    try { await gorselKoy(r.slug, 'ortam_gorseli', d); } catch (er) { bildir(er.message, 7000); }
-    finally { yukleniyor.delete(r.slug); cubukYaz(); ortamCiz(); }
-  } });
-  function ortamCiz() {
-    ortamKutu.replaceChildren(
-      h('div', { class: 'kucuk-resim' }, r.ortam_gorseli ? resim(r.slug, 'ortam_gorseli', 540) : h('span', { class: 'ipucu' }, 'yok')),
-      h('div', {},
-        h('button', { class: 'dugme kucuk', type: 'button', onclick: () => ortamSec.click() }, r.ortam_gorseli ? 'Değiştir' : 'Görsel ekle'),
-        r.ortam_gorseli ? ' ' : '',
-        r.ortam_gorseli ? h('button', { class: 'dugme kucuk tehlike', type: 'button', onclick: () => { r.ortam_gorseli = ''; degisti(); ortamCiz(); } }, 'Kaldır') : ''),
-      ortamSec);
-  }
-  ortamCiz();
-
   c.replaceChildren(
     h('div', { class: 'cekmece-bas' }, baslik,
       h('button', { class: 'metin-dugme', type: 'button', title: 'Önceki eser', 'aria-label': 'Önceki eser', disabled: i <= 0, onclick: () => gez(-1) }, '‹ Önceki'),
@@ -1849,9 +1852,7 @@ function cizCekmece() {
         h('div', { class: 'ic' }, h('p', { class: 'ipucu', style: 'margin-top:0' }, 'İngilizce ve Fransızca sayfada adın altında küçük harfle görünür. İsteğe bağlı.'),
           h('div', { class: 'iki' },
             metinAlani({ etiket: 'İngilizce', nesne: r.gloss = r.gloss || { en: '', fr: '' }, anahtar: 'en' }),
-            metinAlani({ etiket: 'Fransızca', nesne: r.gloss, anahtar: 'fr' })))),
-      h('details', { class: 'kisim' }, h('summary', {}, 'Sergide görünümü (isteğe bağlı ikinci görsel)'),
-        h('div', { class: 'ic' }, h('p', { class: 'ipucu', style: 'margin-top:0' }, 'Eserin bir mekânda asılı hâli (ör. Smartist maketi). Eserin sayfasında künyenin altında durur.'), ortamKutu))),
+            metinAlani({ etiket: 'Fransızca', nesne: r.gloss, anahtar: 'fr' }))))),
     h('div', { class: 'cekmece-alt' },
       h('button', { class: 'dugme kucuk tehlike', type: 'button', onclick: () => eserSil(r.slug) }, 'Eseri sil'),
       h('p', { class: 'ipucu' }, 'Değişiklikler otomatik saklanır. Siteye çıkması için üstteki “Yayınla”.')));

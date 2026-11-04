@@ -134,6 +134,24 @@ else:
     else:
         print('  %d sayı aynı' % (len(_cift) + 1))
 
+# ── 1c) kenar kırpma: panel = kenar.py ──────────────────────────────────────
+adim('kenar kırpma sayıları (panel = kenar.py)')
+import kenar as _Ke
+_km = re.search(r'const KENAR = \{(.*?)\};', _p, re.S)
+_kc = {'sapma': _Ke.SAPMA, 'koyu': _Ke.KOYU, 'acik': _Ke.ACIK, 'enFazla': _Ke.EN_FAZLA}
+if not _km:
+    hata('panelde KENAR sayıları yok')
+else:
+    _ka = []
+    for _a, _v in _kc.items():
+        _x = re.search(_a + r':\s*([0-9.]+)', _km.group(1))
+        if not _x or abs(float(_x.group(1)) - _v) > 1e-9:
+            _ka.append(_a)
+    if _ka:
+        hata('panel kenar kırpması ile kenar.py farklı sayı kullanıyor: ' + ', '.join(_ka))
+    else:
+        print('  %d sayı aynı' % len(_kc))
+
 # ── 2) menü okunurluğu ──────────────────────────────────────────────────────
 adim('menü okunurluğu')
 r = subprocess.run([sys.executable, 'menu.py'], cwd=KOK, capture_output=True, text=True,
