@@ -107,6 +107,11 @@ def oku(yol=DOSYA):
     s = {}
     s['acik'] = bool((ham.get('yayin') or {}).get('acik'))
 
+    # Sitenin ana dili: ziyaretçi kendisi başka dil seçmedikçe site bu
+    # dilde açılır (tarayıcı diline bakılmaz -- ressamın kararı, 19 Kasım
+    # 2026). Bozuk değer derlemeyi durdurmaz, Türkçeye düşer.
+    s['ana_dil'] = ham.get('ana_dil') if ham.get('ana_dil') in DILLER else 'tr'
+
     # Görünüm: sitenin zemini. Bozuk ya da eksik bir seçim derlemeyi
     # DURDURMUYOR, hazır desene düşüyor -- ressam arka plan seçerken siteyi
     # yayınlanamaz hâle getiremesin.

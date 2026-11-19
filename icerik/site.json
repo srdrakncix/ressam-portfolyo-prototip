@@ -3,6 +3,7 @@
   "yayin": {
     "acik": false
   },
+  "ana_dil": "en",
   "gorunum": {
     "zemin": {
       "tur": "hazir"
@@ -23,9 +24,9 @@
     {
       "anahtar": "eserler",
       "ad": {
-        "tr": "Eserler",
-        "en": "Works",
-        "fr": "Œuvres"
+        "tr": "Seçilmiş Eserler",
+        "en": "Selected Works",
+        "fr": "Œuvres choisies"
       },
       "aciklama": {
         "tr": "",
@@ -66,7 +67,7 @@
       "gal_label": "Katalog",
       "gal_title": "Bütün eserler",
       "gal_sub": "Bir esere tıklayınca tam ekran açılır.",
-      "gal_works": "Eserler",
+      "gal_works": "Seçilmiş Eserler",
       "exh_solo": "Kişisel Sergiler",
       "exh_group": "Karma Sergiler",
       "contact_body": "Eser talepleri ve sergi önerileri için yazın.",
@@ -91,7 +92,7 @@
       "gal_label": "Catalogue",
       "gal_title": "All works",
       "gal_sub": "Click a work to open it full screen.",
-      "gal_works": "Works",
+      "gal_works": "Selected Works",
       "exh_solo": "Solo Exhibitions",
       "exh_group": "Group Exhibitions",
       "contact_body": "For enquiries about the works and exhibition proposals, please write.",
@@ -116,7 +117,7 @@
       "gal_label": "Catalogue",
       "gal_title": "Toutes les œuvres",
       "gal_sub": "Cliquez sur une œuvre pour l’ouvrir en plein écran.",
-      "gal_works": "Œuvres",
+      "gal_works": "Œuvres choisies",
       "exh_solo": "Expositions personnelles",
       "exh_group": "Expositions collectives",
       "contact_body": "Pour toute demande concernant les œuvres ou une proposition d’exposition, n’hésitez pas à écrire.",

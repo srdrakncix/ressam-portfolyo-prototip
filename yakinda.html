@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="__YK_DIL__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -447,6 +447,7 @@ h1 {
 (function () {
   /* Ad panelden geliyor (site.json); derleme <h1>'e yaziyor. */
   var AD = document.querySelector('h1').textContent;
+  var ANA_DIL = '__YK_DIL__';
   var M = {
     /* teknik / mesaj / alt panelden (Menü ve yazılar → Yapım aşaması sayfası). */
     fr: { teknik: __YK_teknik_fr__, mesaj: __YK_mesaj_fr__, alt: __YK_alt_fr__,
@@ -459,13 +460,11 @@ h1 {
           sahne: 'Tiny workers on a scaffold building and painting a huge canvas',
           baslik: 'Site under construction', dil: 'Language' }
   };
+  /* Ziyaretçi asıl sitede bir dil seçtiyse o; yoksa sitenin ana dili
+     (panelden). Tarayıcı diline bakılmıyor. */
   function sec() {
-    var l = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']);
-    for (var i = 0; i < l.length; i++) {
-      var k = String(l[i]).slice(0, 2).toLowerCase();
-      if (M[k]) return k;
-    }
-    return 'fr';
+    try { var s = localStorage.getItem('cs-lang'); if (M[s]) return s; } catch (e) {}
+    return M[ANA_DIL] ? ANA_DIL : 'fr';
   }
   function uygula(k) {
     var t = M[k];

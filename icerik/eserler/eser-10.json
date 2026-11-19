@@ -1,0 +1,27 @@
+{
+  "slug": "eser-10",
+  "sira": 10,
+  "baslik": "Adsız",
+  "gloss": {
+    "en": "Untitled",
+    "fr": "Sans titre"
+  },
+  "seri": "eserler",
+  "yil": null,
+  "durum": "",
+  "olcu": {
+    "yukseklik_cm": 80,
+    "genislik_cm": 120
+  },
+  "koleksiyon": {
+    "ad": "",
+    "yil": null
+  },
+  "gorsel": "eser-10.webp",
+  "not": {
+    "tr": "",
+    "en": "",
+    "fr": ""
+  },
+  "kaynak_kredisi": ""
+}

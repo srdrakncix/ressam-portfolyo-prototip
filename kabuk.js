@@ -37,8 +37,9 @@ const LANG_KEY = 'cs-lang';
 
 function initialLang() {
   try { const s = localStorage.getItem(LANG_KEY); if (LANGS.includes(s)) return s; } catch (e) {}
-  const n = (navigator.language || '').slice(0, 2).toLowerCase();
-  return LANGS.includes(n) ? n : 'tr';
+  /* Ziyaretçi kendisi seçmediyse sitenin ana dili (panelden). Tarayıcı
+     diline bakılmıyor: ressam "ana dil İngilizce" dedi (19 Kasım 2026). */
+  return LANGS.includes(SITE.anaDil) ? SITE.anaDil : 'tr';
 }
 let LANG = initialLang();
 const L = () => SITE.i18n[LANG] || SITE.i18n.tr;

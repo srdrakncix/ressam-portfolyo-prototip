@@ -265,9 +265,10 @@ def yakinda_sayfasi(S, zemin):
     UI = V.arayuz(S, _T.UI)
     s = io.open(os.path.join(KOK, 'yakinda.html'), encoding='utf-8').read()
     s = s.replace('__AD__', _html(S['sanatci']['ad']))
+    s = s.replace('__YK_DIL__', S['ana_dil'])
     for alan in ('teknik', 'mesaj', 'alt'):
-        # HTML'deki ilk hâl Fransızca (alan adı .fr); betik dili değiştiriyor.
-        s = s.replace('__YK_%s__' % alan.upper(), _html(UI['fr']['yakinda_' + alan]))
+        # HTML'deki ilk hâl sitenin ana dilinde; betik dili değiştiriyor.
+        s = s.replace('__YK_%s__' % alan.upper(), _html(UI[S['ana_dil']]['yakinda_' + alan]))
         for d in V.DILLER:
             js = _j.dumps(UI[d]['yakinda_' + alan], ensure_ascii=False).replace('</', '<\\/')
             s = s.replace('__YK_%s_%s__' % (alan, d), js)

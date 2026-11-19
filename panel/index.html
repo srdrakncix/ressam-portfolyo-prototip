@@ -676,7 +676,7 @@ const YAZI_GRUP = [
 const ILETISIM_YAZI = 'contact_body';
 
 const SITE_ETIKET = {
-  yayin: 'Site durumu', gorunum: 'Görünüm (arka plan)', sanatci: 'Sanatçı ve iletişim', ana_sayfa: 'Ana sayfa',
+  yayin: 'Site durumu', ana_dil: 'Sitenin ana dili', gorunum: 'Görünüm (arka plan)', sanatci: 'Sanatçı ve iletişim', ana_sayfa: 'Ana sayfa',
   seriler: 'Seriler', biyografi: 'Biyografi', atolye_notu: 'Atölye notu',
   sergiler: 'Sergiler', koleksiyonlar: 'Koleksiyonlar', yayinlar: 'Yayınlar',
   basin: 'Basın', yazilar: 'Menü ve yazılar',
@@ -907,6 +907,7 @@ async function tekCommit(dosyalar, mesaj, tabanBas, tabanAgac) {
 function siteDuzelt(s) {
   s = s || {};
   s.yayin = Object.assign({ acik: false }, s.yayin);
+  s.ana_dil = DILLER.includes(s.ana_dil) ? s.ana_dil : 'tr';
   s.gorunum = Object.assign({}, s.gorunum);
   s.gorunum.zemin = Object.assign({ tur: 'hazir' }, s.gorunum.zemin);
   s.sanatci = Object.assign({ ad: '', eposta: '', telefon: '', adres: '', instagram: '' }, s.sanatci);
@@ -1250,7 +1251,7 @@ function listeAc() {
   $('#degisiklik-liste').showModal();
 }
 function alanBolumu(alan) {
-  return { yayin: 'ayarlar', gorunum: 'gorunum', sanatci: 'sanatci', ana_sayfa: 'ana', seriler: 'eserler',
+  return { yayin: 'ayarlar', ana_dil: 'yazilar', gorunum: 'gorunum', sanatci: 'sanatci', ana_sayfa: 'ana', seriler: 'eserler',
            yazilar: 'yazilar' }[alan] || 'sanatci';
 }
 
@@ -2287,7 +2288,8 @@ async function kaydet(ad) {
     const dal = KAYIT_ON + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
     await gh('git/refs', { method: 'POST', body: JSON.stringify({ ref: 'refs/heads/' + dal, sha: s.bas }) });
     (kayitlar = kayitlar || []).unshift({ ad: dal, sha: s.bas, baslik: ad, zaman: new Date().toISOString() });
-    bildir('“' + ad + '” kaydedildi. Kayıtlar bölümünden açabilirsiniz.', 4500);
+    /* Ressam Kaydet'i yayın sandı (Kasım 2026): yedek olduğunu açıkça söyle. */
+    bildir('“' + ad + '” kaydedildi (yedek). Sitede görünmesi için üstteki “Yayınla”ya basın.', 6500);
     if (bolum === 'kayitlar') ciz();
     return true;
   } catch (e) {
@@ -2460,6 +2462,13 @@ function varsayilanlar(anahtar) {
 /* ── MENÜ VE YAZILAR ───────────────────────────────────────────────────── */
 function cizYazilar(m) {
   m.append(bolumBasi('Menü ve yazılar', 'Menüdeki başlıklar ve sitede sabit duran yazılar, üç dilde. Bir kutuyu boşaltırsanız gri yazan ilk hâline döner.'));
+  /* Sitenin ana dili: ziyaretçi kendisi dil seçmedikçe site bu dilde açılır. */
+  const anaDilSec = (d) => { T.site.ana_dil = d; degisti(); ciz(); };
+  m.append(kart('Sitenin ana dili', 'Site bu dilde açılır. Ziyaretçi menüden başka dil seçerse onunki geçerli olur.', '',
+    h('div', { class: 'secenek-kartlar', role: 'radiogroup', 'aria-label': 'Sitenin ana dili' },
+      DILLER.map((d) => h('button', { class: 'secenek-kart', type: 'button', role: 'radio', 'data-dil': d,
+        'aria-checked': String(T.site.ana_dil === d), onclick: () => anaDilSec(d) },
+        h('b', {}, DIL_AD[d]))))));
   const hepsi = (secenek.yazilar && secenek.yazilar.length ? secenek.yazilar : Object.keys(YAZI_ETIKET))
     .filter((k) => k !== ILETISIM_YAZI);
   const kullanilan = new Set();

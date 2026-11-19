@@ -19,6 +19,8 @@ from PIL import Image, ImageDraw  # noqa: E402
 from playwright.sync_api import sync_playwright, expect  # noqa: E402
 
 SITE = os.path.join(KOK, 'site')
+# Depodaki eser sayısı (ressam ekledikçe değişiyor).
+N = len([f for f in os.listdir(os.path.join(KOK, 'icerik', 'eserler')) if f.endswith('.json')])
 JETON = 'github_pat_TEST_YUKLEME'
 expect.set_options(timeout=20000)
 sonuc = []
@@ -70,7 +72,7 @@ with sync_playwright() as pw:
     hs = []
     pg.on('pageerror', lambda e: hs.append(str(e)))
     pg.goto('http://127.0.0.1:%d/panel/' % srv.server_address[1])
-    expect(pg.locator('.eser-kart')).to_have_count(8)
+    expect(pg.locator('.eser-kart')).to_have_count(N)
 
     pg.locator('.eser-kart').nth(0).click()
     expect(pg.locator('#cekmece')).to_be_visible()
@@ -79,7 +81,7 @@ with sync_playwright() as pw:
     pg.locator('#cekmece').get_by_role('button', name='Bitti').click()
 
     pg.set_input_files('input[type=file][multiple]', foto)
-    expect(pg.locator('.eser-kart')).to_have_count(9)
+    expect(pg.locator('.eser-kart')).to_have_count(N + 1)
     expect(pg.locator('.eser-kart.yukleniyor')).to_have_count(0, timeout=30000)
     yol, sha = pg.evaluate("Object.entries(T.gorsel)[0]")
     b = Image.open(io.BytesIO(depo.blob[sha])).convert('RGB')

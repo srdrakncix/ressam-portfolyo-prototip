@@ -16,6 +16,8 @@ from sahte_github import Depo  # noqa: E402
 from playwright.sync_api import sync_playwright, expect  # noqa: E402
 
 SITE = os.path.join(KOK, 'site')
+# Depodaki eser sayısı (ressam ekledikçe değişiyor).
+N = len([f for f in os.listdir(os.path.join(KOK, 'icerik', 'eserler')) if f.endswith('.json')])
 JETON = 'github_pat_TEST_KAYIT'
 expect.set_options(timeout=20000)
 sonuc = []
@@ -73,7 +75,7 @@ with sync_playwright() as pw:
         hs = []
         pg.on('pageerror', lambda e: hs.append(str(e)))
         pg.goto(ADRES)
-        expect(pg.locator('.eser-kart')).to_have_count(8)
+        expect(pg.locator('.eser-kart')).to_have_count(N)
         return ctx, pg, hs
 
     ctx, pg, hatalar = oturum()

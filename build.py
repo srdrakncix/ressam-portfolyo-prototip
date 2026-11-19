@@ -316,10 +316,13 @@ def build_data():
         'i18n':         i18n,
         # render() bunlari sayfa verisine yazmadan once cekip aliyor.
         '_ana':         S['ana_sayfa'],
-        '_belirtec':    {'__AD__': sn['ad'], '__ALT__': UI['tr']['site_sub'],
-                         '__META__': UI['tr']['meta_desc'],
-                         '__TEKNIK__': UI['tr']['medium'],
-                         '__ESERLER__': UI['tr']['gal_works']},
+        # Sitenin ana dili: kabuk.js ilk açılışta bunu kullanır; başlık ve
+        # açıklama (JS'siz okuyan arama motoru, paylaşım kartı) da bu dilde.
+        'anaDil':       S['ana_dil'],
+        '_belirtec':    {'__AD__': sn['ad'], '__ALT__': UI[S['ana_dil']]['site_sub'],
+                         '__META__': UI[S['ana_dil']]['meta_desc'],
+                         '__TEKNIK__': UI[S['ana_dil']]['medium'],
+                         '__ESERLER__': UI[S['ana_dil']]['gal_works']},
     }
 
     # Sayfa zeminleri: ressamın kendi tablolarından makro kırpıntılar (zemin.py).
@@ -577,7 +580,7 @@ def render(tpl_path, data, standalone):
         # Artifact ortamı <html>/<head>/<body> sarmalayıcısını kendi ekliyordu.
         # Bağımsız sitede onu biz kurmalıyız: ilk </style> head'in sonudur.
         cut = out.index('</style>') + len('</style>')
-        head = STANDALONE_OPEN
+        head = STANDALONE_OPEN.replace('lang="tr"', 'lang="%s"' % (data.get('anaDil') or 'tr'))
         if 'name="viewport"' not in out[:cut]:      # şablon kendi veriyorsa tekrarlama
             head += VIEWPORT
         head += STANDALONE_TAIL
