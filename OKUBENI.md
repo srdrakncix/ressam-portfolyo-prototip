@@ -271,8 +271,23 @@ müşterinin gerçek adı gelince değişmesi gerekirdi; çerçeveli manzara iş
 hem ada bağlı değil hem 16 px'te okunuyor. Alan adı değişirse `site_ek.py`
 içindeki `KOK` ve şablonlardaki `canonical` / `og:image` güncellenmeli.
 
-**Kalan tek yayın adımı:** kendi alan adı. GitHub Pages için `site/CNAME`
-dosyası ve alan adının DNS'inde `srdrakncix.github.io` kaydı gerekiyor.
+**Yayına hazırlık (19 Kasım 2026, üç ajanlı taramanın bulguları):**
+- Yazı tipi (Cormorant Garamond) `varlik/yazi/` altında, SIL OFL lisansıyla;
+  sayfalar Google'a hiç istek yapmıyor. Sitenin tek dış isteği yok.
+- `yayinla.py paylasim_ve_eser_sayfalari()`: 1200x630 JPEG paylaşım kartları
+  (`assets/paylas/`, eser kırpılmadan), her eser için `/eser/<ad>/` sayfası
+  (ana sayfanın kopyası, kendi başlığı/açıklaması/kartı, açılınca o eser),
+  schema.org JSON-LD (ana sayfada Person, eser sayfasında VisualArtwork).
+  Site kapalıyken bunlar `/onizleme/` altında üretilir. Site haritası eser
+  sayfalarını da listeler. `denetim.py` JSON-LD'yi JSON olarak denetler.
+- Yasal bilgiler sayfası `#/yasal` (mentions légales): yayıncı panelden
+  (İletişim > Yasal bilgiler: ad soyad, SIRET), barındırıcı GitHub. Her
+  sayfanın dibinde © satırı; menünün en altında bağlantı.
+- Panel: Sanatçı > Kısa künye (doğum yılı/yeri, şehir), eser > "Teknik
+  farklıysa" (yalnız yazılınca esere eklenir).
+- Test: `denemeler/yayin_hazirlik_testi.py` (54).
+- Açılış günü (bizim iş): Google Search Console'a site haritasını vermek
+  (Serdar'ın Google hesabıyla; LWS gerekmez, HTML dosyasıyla doğrulanır).
 
 ## Dil
 

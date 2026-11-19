@@ -244,6 +244,10 @@ def main():
         shutil.rmtree(os.path.join(CIKTI, 'galeri'), ignore_errors=True)
         print('YAKINDA           kök = yakinda.html, galeri yayında değil')
 
+    # 5c) paylaşım kartları, eser sayfaları, Google bilgisi -- asıl sitenin
+    #     durduğu yerde (açıkken kök, kapalıyken önizleme).
+    paylasim_ve_eser_sayfalari(os.path.join(CIKTI, ONIZLEME) if yakinda else CIKTI, yakinda)
+
     # 6) favicon, robots, sitemap, 404
     print(calistir('site_ek.py'))
 
@@ -375,6 +379,182 @@ def onizleme_yaz():
     io.open(os.path.join(hedef, 'galeri', 'index.html'), 'w', encoding='utf-8').write(
         s.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + gizle, 1))
     print('onizleme/         ana sayfa + galeri (noindex)')
+
+
+# ── PAYLAŞIM KARTLARI, ESER SAYFALARI, GOOGLE BİLGİSİ (Kasım 2026) ─────────
+# Yayına açılmadan önceki taramanın bulguları:
+#  - Paylaşım görseli dikey bir WebP'ydi: WhatsApp/Facebook kartı yatay
+#    olduğu için tablo ortasından kesiliyordu, bazı uygulamalar WebP'yi
+#    hiç göstermiyordu. Artık 1200x630 JPEG kart: eser(ler) KIRPILMADAN,
+#    bütün hâliyle, eserin kendi renginden koyulaştırılmış bir zeminde.
+#  - Eserlerin kendi adresi yoktu (#/eser/..): Google görmüyor, paylaşılan
+#    eser bağlantısı ana sayfanın kartını açıyordu. Artık her eser için
+#    /eser/<ad>/ sayfası: ana sayfanın aynısı, başlığı/açıklaması/kartı o
+#    eserin, açılınca doğrudan o eseri gösteriyor.
+#  - Google'a "bu bir ressam, bunlar eserleri" diyen yapılandırılmış veri
+#    (schema.org JSON-LD) eklendi.
+KART = (1200, 630)
+
+
+def _site_verisi(html):
+    for satir in html.split('\n'):
+        if satir.startswith('const SITE = '):
+            import json as _j
+            return _j.loads(satir[len('const SITE = '):].rstrip().rstrip(';'))
+    raise SystemExit('HATA: sayfada SITE verisi bulunamadı')
+
+
+def _kart_yap(yollar, tonlar, hedef):
+    """Eserleri kırpmadan, yan yana, 1200x630 bir karta yerleştirir."""
+    from PIL import Image
+    W, H = KART
+    ton = tonlar[0].lstrip('#')
+    r, g, b = (int(ton[i:i + 2], 16) for i in (0, 2, 4))
+    zemin = tuple(int(c * .28 + 18) for c in (r, g, b))
+    kart = Image.new('RGB', (W, H), zemin)
+    resimler = [Image.open(y).convert('RGB') for y in yollar]
+    PAY, ARA = 44, 28
+    yuk = H - 2 * PAY
+    # Hepsi aynı yükseklikte; sığmazsa birlikte küçülür. Oran hiç bozulmaz.
+    genis = [im.width * yuk / im.height for im in resimler]
+    top = sum(genis) + ARA * (len(resimler) - 1)
+    k = min(1.0, (W - 2 * PAY) / top)
+    yuk2 = yuk * k
+    x = (W - top * k) / 2
+    for im, gw in zip(resimler, genis):
+        w2, h2 = max(1, round(gw * k)), max(1, round(yuk2))
+        kart.paste(im.resize((w2, h2), Image.LANCZOS), (round(x), round((H - h2) / 2)))
+        x += gw * k + ARA * k
+    os.makedirs(os.path.dirname(hedef), exist_ok=True)
+    kart.save(hedef, 'JPEG', quality=88, optimize=True, progressive=True)
+
+
+def _jsonld(nesne):
+    import json as _j
+    return ('<script type="application/ld+json">' +
+            _j.dumps(nesne, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/') +
+            '</script>\n')
+
+
+def _og_degistir(s, gorsel, alt, kok_url):
+    """og:image / twitter:image karta döner; ölçü, alt ve site adı eklenir."""
+    s = re.sub(r'<meta property="og:image:(?:type|width|height|alt)" content="[^"]*">\n', '', s)
+    s = re.sub(r'<meta property="og:image" content="[^"]*">',
+               '<meta property="og:image" content="%s">\n'
+               '<meta property="og:image:type" content="image/jpeg">\n'
+               '<meta property="og:image:width" content="%d">\n'
+               '<meta property="og:image:height" content="%d">\n'
+               '<meta property="og:image:alt" content="%s">' % (gorsel, KART[0], KART[1], _html(alt)), s, count=1)
+    s = re.sub(r'<meta name="twitter:image" content="[^"]*">',
+               '<meta name="twitter:image" content="%s">' % gorsel, s, count=1)
+    return s
+
+
+def paylasim_ve_eser_sayfalari(kok_dizin, gizli):
+    """kok_dizin: asıl sitenin derlendiği yer (site/ ya da site/onizleme/)."""
+    ana_yol = os.path.join(kok_dizin, 'index.html')
+    s = io.open(ana_yol, encoding='utf-8').read()
+    D = _site_verisi(s)
+    ana = D.get('anaDil') or 'en'
+    L = D['i18n'][ana]
+    ui = L['ui']
+    ad = D['artist']['name']
+    kok_url = SITE_ADRESI + '/' + ('onizleme/' if gizli else '')
+    varlik = os.path.join(CIKTI, 'assets')
+    eserler = {w['slug']: w for w in D['works']}
+    dosya = lambda w: os.path.join(varlik, os.path.basename(w['src']))
+
+    # 1) kartlar
+    secili = [eserler[x] for x in (D.get('anaEserler') or []) if x in eserler][:3] or D['works'][:1]
+    _kart_yap([dosya(w) for w in secili], [w['tone'] for w in secili],
+              os.path.join(varlik, 'paylas', 'ana.jpg'))
+    for w in D['works']:
+        _kart_yap([dosya(w)], [w['tone']], os.path.join(varlik, 'paylas', w['slug'] + '.jpg'))
+    ana_kart = SITE_ADRESI + '/assets/paylas/ana.jpg'
+    alt_ana = ', '.join(w['title'] for w in secili) + ' — ' + ad
+
+    yerel = {'tr': 'tr_TR', 'en': 'en_GB', 'fr': 'fr_FR'}
+    ek = '<meta property="og:site_name" content="%s">\n' % _html(ad) + ''.join(
+        '<meta property="og:locale:alternate" content="%s">\n' % yerel[d] for d in ('tr', 'en', 'fr') if d != ana)
+
+    # 2) kişi bilgisi (Google): ad, adres, e-posta, Instagram, doğum
+    a = D['artist']
+    kisi = {'@context': 'https://schema.org', '@type': 'Person', 'name': ad, 'url': SITE_ADRESI + '/',
+            'jobTitle': {'tr': 'Ressam', 'en': 'Painter', 'fr': 'Artiste peintre'}[ana]}
+    if a.get('email'):
+        kisi['email'] = 'mailto:' + a['email']
+    if a.get('instagram'):
+        kisi['sameAs'] = ['https://www.instagram.com/' + a['instagram']]
+    if a.get('based'):
+        kisi['address'] = {'@type': 'PostalAddress', 'addressLocality': a['based']}
+    if a.get('born'):
+        kisi['birthDate'] = str(a['born'])
+    if a.get('birthplace'):
+        kisi['birthPlace'] = a['birthplace']
+    kisi_kisa = {'@type': 'Person', 'name': ad, 'url': SITE_ADRESI + '/'}
+
+    for yol, kart_alt in ((ana_yol, alt_ana), (os.path.join(kok_dizin, 'galeri', 'index.html'), alt_ana)):
+        if not os.path.exists(yol):
+            continue
+        t = io.open(yol, encoding='utf-8').read()
+        t = _og_degistir(t, ana_kart, kart_alt, kok_url)
+        t = t.replace('<meta name="twitter:card"', ek + '<meta name="twitter:card"', 1)
+        if yol == ana_yol:
+            t = t.replace('</head>', _jsonld(kisi) + '</head>', 1)
+        io.open(yol, 'w', encoding='utf-8').write(t)
+    s = io.open(ana_yol, encoding='utf-8').read()
+
+    # 3) eser sayfaları: ana sayfanın kopyası, iki dizin derinde
+    def derinlestir(m):
+        return m.group(1) + '../../' + m.group(2) + m.group(3)
+    taban = re.sub(r"([\"'(, ])((?:\.\./)*)(assets/|favicon\.svg|apple-touch-icon\.png|galeri/)",
+                   derinlestir, s)
+    n = 0
+    for w in D['works']:
+        wl = L['works'].get(w['id'], {})
+        teknik = wl.get('medium') or ui.get('medium', '')
+        baslik = w['title'] + ' — ' + ad
+        aciklama = ', '.join(x for x in (w['title'], str(w['year']) if w.get('year') else '') if x) + '. ' + \
+                   ', '.join(x for x in (teknik, (w.get('size') or '').replace('\u00a0', ' ')) if x) + '. ' + ad + '.'
+        adres = kok_url + 'eser/' + w['slug'] + '/'
+        kart = SITE_ADRESI + '/assets/paylas/' + w['slug'] + '.jpg'
+        t = taban
+        t = re.sub(r'<title>[^<]*</title>', '<title>%s</title>' % _html(baslik), t, count=1)
+        t = re.sub(r'<meta name="description" content="[^"]*">',
+                   '<meta name="description" content="%s">' % _html(aciklama), t, count=1)
+        t = re.sub(r'<meta property="og:title" content="[^"]*">',
+                   '<meta property="og:title" content="%s">' % _html(baslik), t, count=1)
+        t = re.sub(r'<meta property="og:description" content="[^"]*">',
+                   '<meta property="og:description" content="%s">' % _html(aciklama), t, count=1)
+        t = re.sub(r'<meta property="og:url" content="[^"]*">',
+                   '<meta property="og:url" content="%s">' % adres, t, count=1)
+        t = re.sub(r'<link rel="canonical" href="[^"]*">', '<link rel="canonical" href="%s">' % adres, t, count=1)
+        t = _og_degistir(t, kart, w['title'] + ' — ' + ad, kok_url)
+        t = re.sub(r'<script type="application/ld\+json">.*?</script>\n', '', t, count=1, flags=re.S)
+        eser = {'@context': 'https://schema.org', '@type': 'VisualArtwork', 'name': w['title'],
+                'url': adres, 'image': SITE_ADRESI + '/assets/' + os.path.basename(w['src']),
+                'artform': {'tr': 'Resim', 'en': 'Painting', 'fr': 'Peinture'}[ana],
+                'artMedium': teknik, 'creator': kisi_kisa}
+        if w.get('year'):
+            eser['dateCreated'] = str(w['year'])
+        if w.get('size'):
+            eser['height'] = {'@type': 'Distance', 'name': '%s cm' % w['ch']}
+            eser['width'] = {'@type': 'Distance', 'name': '%s cm' % w['cw']}
+        t = t.replace('</head>', _jsonld(eser) + '</head>', 1)
+        # Açılınca doğrudan bu eser (adres çubuğunda #/eser/.. belirir).
+        rota = '#/eser/' + w['slug']
+        t = t.replace('<body>', '<body>\n<script>if (!location.hash) history.replaceState(null, \'\', %s);</script>'
+                      % json_dize(rota), 1)
+        hedef = os.path.join(kok_dizin, 'eser', w['slug'], 'index.html')
+        os.makedirs(os.path.dirname(hedef), exist_ok=True)
+        io.open(hedef, 'w', encoding='utf-8').write(t)
+        n += 1
+    print('paylas/           %d kart (1200x630 JPEG) · eser/  %d sayfa%s' % (n + 1, n, ' (önizleme)' if gizli else ''))
+
+
+def json_dize(x):
+    import json as _j
+    return _j.dumps(x)
 
 
 def git_blob_sha(yol):

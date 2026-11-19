@@ -252,11 +252,16 @@ html { background: var(--zemin-kati); }
 #msol { padding: 104px clamp(18px, 2.2vw, 30px) 26px; overflow-y: auto;
         overscroll-behavior: contain; }
 
-/* Kipli katman acikken arka sayfa kaymaz. scrollbar-gutter cubugun
-   kaybolmasiyla olusan duzen sicramasini kapatiyor. */
+/* Kipli katman acikken arka sayfa kaymaz. Cubugun kaybolmasiyla olusan
+   duzen sicramasini govdeye eklenen bosluk kapatiyor (KABUK_KILIT olcuyor).
+   Eskiden scrollbar-gutter: stable vardi: sabit katmanlar o zaman
+   cubugun yerini kaplamiyor, sagda 15 px'lik koyu serit kaliyordu
+   (Kasim 2026 taramasi, olculdu: #detay 0-1425 px, pencere 1440). */
 html.durdur, html.durdur body { overflow: hidden; }
-html.durdur { scrollbar-gutter: stable; }
+html.durdur body { padding-right: var(--kilit-bosluk, 0px); }
 #menu ul { list-style: none; margin: 0; padding: 0; }
+/* Yasal bilgiler: menünün en altında, küçük. */
+#menu a.nav-item.kucuk { font-size: 13px; opacity: .8; }
 #menu li { margin-bottom: 1px; }
 
 /* KADEMELI GIRIS KALDIRILDI (musteri karari: "normal menu gibi

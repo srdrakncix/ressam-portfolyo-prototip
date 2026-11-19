@@ -517,7 +517,7 @@ function viewSon() {
   const lede = K.el('div', 'lede');
   lede.appendChild(K.el('h1', null, t('nav_recent')));
   lede.appendChild(K.el('p', null,
-    fill(t('recent_lede'), { n: SITE.works.length, s: SITE.series.length })));
+    fill(t('recent_lede'), { n: adet(SITE.works.length, 'eser'), s: adet(SITE.series.length, 'seri') })));
   listView([...SITE.works].sort((a, b) => b.year - a.year), lede, t('nav_recent'));
 }
 

@@ -56,6 +56,10 @@ open(os.path.join(SITE, 'robots.txt'), 'w', encoding='utf-8').write(
     'Sitemap: %ssitemap.xml\n' % KOK)
 
 SAYFALAR = [('', '1.0'), ('galeri/', '0.8')]
+# Eser sayfaları (yayinla.py üretiyor; site kapalıyken kökte yoklar).
+_ED = os.path.join(SITE, 'eser')
+if os.path.isdir(_ED):
+    SAYFALAR += [('eser/%s/' % x, '0.6') for x in sorted(os.listdir(_ED))]
 sm = ['<?xml version="1.0" encoding="UTF-8"?>',
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
 for yol, oncelik in SAYFALAR:

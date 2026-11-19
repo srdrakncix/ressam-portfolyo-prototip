@@ -135,7 +135,9 @@ def oku(yol=DOSYA):
 
     sn = ham.get('sanatci') or {}
     s['sanatci'] = {k: temizle(sn.get(k) or '')
-                    for k in ('ad', 'eposta', 'telefon', 'adres', 'instagram')}
+                    for k in ('ad', 'eposta', 'telefon', 'adres', 'instagram',
+                              # biyografinin başındaki satır ve yasal bilgiler sayfası
+                              'dogum_yili', 'dogum_yeri', 'sehir', 'yasal_ad', 'siret')}
     if not s['sanatci']['ad']:
         _hata('sanatçı adı boş olamaz')
     # Instagram: "@ad", "ad" ya da tam adres — hepsi kullanıcı adına iner.

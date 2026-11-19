@@ -2,11 +2,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>__ESERLER__ — __AD__</title>
 <meta name="theme-color" content="#faf9f6">
-<meta name="description" content="__META__">
+<meta name="description" content="__META_GALERI__">
 <link rel="canonical" href="https://saglam.fr/galeri/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="__ESERLER__ — __AD__">
-<meta property="og:description" content="__META__">
+<meta property="og:description" content="__META_GALERI__">
 <meta property="og:image" content="__OG_GORSEL__">
 <meta property="og:locale" content="__YEREL__">
 <meta name="twitter:card" content="summary_large_image">
@@ -16,9 +16,23 @@
      gstatic vardi, yani el sikismasi render'i blokeleyen
      googleapis icin degil ondan SONRA gelen host icin
      hazirlaniyordu. Olculdu: font CSS 199->435 ms, ilk boya 456. -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,400&display=swap">
+<!-- Yazı tipi sitenin içinde (assets/yazi, SIL OFL lisansı): Google'a
+     hiçbir istek gitmiyor, ziyaretçinin adresi üçüncü tarafa çıkmıyor
+     (CNIL / GDPR). Kasım 2026. -->
+<style>
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 300 400;
+  font-display: swap; src: url(assets/yazi/cormorant-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 300 400;
+  font-display: swap; src: url(assets/yazi/cormorant-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 300 400;
+  font-display: swap; src: url(assets/yazi/cormorant-italik-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 300 400;
+  font-display: swap; src: url(assets/yazi/cormorant-italik-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+</style>
 
 <style>
 /* Sayfalar arasi gecis. Galeri ayri bir HTML dosyasi oldugu icin
@@ -263,8 +277,8 @@ a { color: inherit; }
 }
 .kunye .ad i { font-style: italic; }
 .kunye .cev {
-  font-family: var(--serif); font-style: italic; font-size: 14px;
-  color: var(--silik); margin-top: 2px;
+  font-family: var(--serif); font-style: italic; font-size: 15px;
+  color: var(--soluk); margin-top: 2px;
 }
 .kunye .satir { font-size: 12.5px; line-height: 1.5; color: var(--soluk); margin-top: 7px; }
 .kunye .olcu { margin-top: 1px; font-variant-numeric: tabular-nums; text-transform: none; }
@@ -369,8 +383,8 @@ a { color: inherit; }
   font-size: clamp(23px, 1.3rem + .7vw, 31px); line-height: 1.15; color: #14180f;
 }
 #kunye .cev {
-  font-family: var(--serif); font-style: italic; font-size: 14px;
-  color: var(--silik); margin-top: 4px;
+  font-family: var(--serif); font-style: italic; font-size: 15px;
+  color: var(--soluk); margin-top: 4px;
 }
 #kunye .seri {
   font-size: 10px; letter-spacing: .16em; text-transform: uppercase;
@@ -629,7 +643,7 @@ function kunyeleriYaz() {
     a.querySelector('.kunye').innerHTML =
       '<div class="ad"><i>' + w.title + '</i>' + (w.year ? ', ' + w.year : '') + '</div>' +
       (gloss ? '<div class="cev">' + gloss + '</div>' : '') +
-      '<div class="satir">' + t('medium') + '</div>' +
+      '<div class="satir">' + teknik(w) + '</div>' +
       (w.size ? '<div class="satir olcu">' + w.size + '</div>' : '') +
       (w.status ? '<div class="durum">' + durumMetni(w.status) + '</div>' : '');
     a.setAttribute('aria-label',
@@ -712,7 +726,7 @@ function ac(idx) {
     (seriAd ? '<div class="seri">' + seriAd + '</div>' : '') +
     '<dl>' +
       (w.year ? '<dt>' + t('lbl_year') + '</dt><dd>' + w.year + '</dd>' : '') +
-      '<dt>' + t('lbl_medium') + '</dt><dd>' + t('medium') + '</dd>' +
+      '<dt>' + t('lbl_medium') + '</dt><dd>' + teknik(w) + '</dd>' +
       (w.size ? '<dt>' + t('lbl_size') + '</dt><dd>' + w.size + '</dd>' : '') +
     '</dl>' +
     (not ? '<div class="not">“' + not + '”</div>' : '') +

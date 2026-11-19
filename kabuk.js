@@ -172,6 +172,17 @@ function yeniEser() {
   return sirali.find((w) => w.ortam) || sirali[0];
 }
 
+/* "10 eser · 1 seri" sayfanın dilinde (İngilizce sitede Türkçe kalıyordu;
+   Fransızcada "1 séries" çıkıyordu). Menü önizlemesi ve "Son Resimler". */
+const ADET = { tr: { eser: ['eser', 'eser'], seri: ['seri', 'seri'] },
+               en: { eser: ['work', 'works'], seri: ['series', 'series'] },
+               fr: { eser: ['œuvre', 'œuvres'], seri: ['série', 'séries'] } };
+const adet = (n, tur) => n + ' ' + (ADET[LANG] || ADET.tr)[tur][n === 1 ? 0 : 1];
+
+/* Eserin tekniği sayfanın dilinde. Eserde ayrıca yazılmışsa o (panel:
+   eser > "Teknik farklıysa"), yoksa sitenin genel tekniği. */
+const teknik = (w) => ((L().works || {})[w.id] || {}).medium || t('medium');
+
 function onizlemeIcin(route) {
   const cv = (L().cv || SITE.cv || []);
   const yay = (L().publications || SITE.publications || []);
@@ -181,11 +192,6 @@ function onizlemeIcin(route) {
      eksiklikten kötü: koleksiyoner bunu görünce kataloğun geri kalanına
      da güvenmez. Yıl yoksa aralık da yok. */
   const yillar = SITE.works.map((w) => w.year).filter(Boolean);
-  /* "10 eser · 1 seri" sayfanın dilinde (İngilizce sitede Türkçe kalıyordu). */
-  const ADET = { tr: { eser: ['eser', 'eser'], seri: ['seri', 'seri'] },
-                 en: { eser: ['work', 'works'], seri: ['series', 'series'] },
-                 fr: { eser: ['œuvre', 'œuvres'], seri: ['série', 'séries'] } };
-  const adet = (n, tur) => n + ' ' + (ADET[LANG] || ADET.tr)[tur][n === 1 ? 0 : 1];
   const aralik = yillar.length
     ? Math.min(...yillar) + ' — ' + Math.max(...yillar) : '';
 
@@ -294,6 +300,8 @@ function menuModel() {
                    ['/iletisim', 'nav_contact']].filter(([r]) => icerikVar(r));
   if (sanatci.length) items.push({ group: t('nav_about_grp') });
   sanatci.forEach(([href, k]) => items.push({ href, label: t(k) }));
+  items.push({ sep: true });
+  items.push({ href: '/yasal', label: t('nav_legal'), kucuk: true });
   return items;
 }
 
@@ -340,7 +348,8 @@ function buildMenu() {
       return;
     }
     if (it.group) { li.className = 'grouplbl'; li.textContent = it.group; ul.appendChild(li); return; }
-    const a = K.el('a', 'nav-item' + (it.ozel ? ' ozel' : '') + (it.cikis ? ' cikis' : ''),
+    const a = K.el('a', 'nav-item' + (it.ozel ? ' ozel' : '') + (it.cikis ? ' cikis' : '') +
+                        (it.kucuk ? ' kucuk' : ''),
                    it.label);
     a.href = '#' + it.href;
     a.dataset.route = it.href;
@@ -599,8 +608,11 @@ function kagidiKacir() {
 const kilitSahipleri = new Set();
 window.KABUK_KILIT = {
   al(sahip) {
+    const kok = document.documentElement;
+    if (!kilitSahipleri.size)
+      kok.style.setProperty('--kilit-bosluk', Math.max(0, innerWidth - kok.clientWidth) + 'px');
     kilitSahipleri.add(sahip);
-    document.documentElement.classList.add('durdur');
+    kok.classList.add('durdur');
   },
   birak(sahip) {
     kilitSahipleri.delete(sahip);

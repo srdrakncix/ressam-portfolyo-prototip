@@ -930,7 +930,8 @@ function siteDuzelt(s) {
   s.ana_dil = DILLER.includes(s.ana_dil) ? s.ana_dil : 'tr';
   s.gorunum = Object.assign({}, s.gorunum);
   s.gorunum.zemin = Object.assign({ tur: 'hazir' }, s.gorunum.zemin);
-  s.sanatci = Object.assign({ ad: '', eposta: '', telefon: '', adres: '', instagram: '' }, s.sanatci);
+  s.sanatci = Object.assign({ ad: '', eposta: '', telefon: '', adres: '', instagram: '',
+                              dogum_yili: '', dogum_yeri: '', sehir: '', yasal_ad: '', siret: '' }, s.sanatci);
   s.ana_sayfa = Array.isArray(s.ana_sayfa) ? s.ana_sayfa : [];
   s.seriler = Array.isArray(s.seriler) ? s.seriler : [];
   for (const sr of s.seriler) {
@@ -1877,6 +1878,13 @@ function cizCekmece() {
           h('button', { type: 'button', disabled: i >= l.length - 1, onclick: () => tasi(1) }, 'Arkaya al ▶'),
           h('button', { type: 'button', disabled: i <= 0, onclick: () => tasi(-Infinity) }, 'En başa'),
           h('button', { type: 'button', disabled: i >= l.length - 1, onclick: () => tasi(Infinity) }, 'En sona'))),
+      h('details', { class: 'kisim' }, h('summary', {}, 'Teknik farklıysa'),
+        h('div', { class: 'ic' }, h('p', { class: 'ipucu', style: 'margin-top:0' },
+            'Boş bırakırsanız sitenin genel tekniği yazar: “' + (((T.site.yazilar || {}).tr || {}).medium ||
+            (varsayilanlar('medium').tr) || 'Tuval üzerine yağlı boya') + '”. Bu eser başka bir teknikse buraya yazın.'),
+          /* Alan yalnız yazılınca esere eklenir: açıp bakmak "değişiklik" sayılmasın. */
+          (() => { const tk = r.teknik || { tr: '', en: '', fr: '' };
+            return dilAlani({ etiket: 'Teknik', nesne: tk, oninput: () => { r.teknik = tk; } }); })())),
       dilAlani({ etiket: 'Sanatçı notu (isteğe bağlı)', nesne: r.not = r.not || { tr: '', en: '', fr: '' }, cok: true, satir: 4,
         ipucu: 'Eserin sayfasında, künyenin altında tırnak içinde görünür.' }),
       h('details', { class: 'kisim' }, h('summary', {}, 'Eser adının öteki dillerdeki karşılığı'),
@@ -2438,6 +2446,13 @@ function cizSanatci(m) {
         if (n) { degisti(); bildir('Ad, ' + n + ' yazıda da güncellendi.'); }
       } })));
 
+  const sn = T.site.sanatci;
+  m.append(kart('Kısa künye', 'Biyografi sayfasının başında tek satır: “Paris’te 1970’te doğdu. Paris’te yaşıyor ve çalışıyor.” Üç dilde kendiliğinden yazılır. İsteğe bağlı.',
+    durumCipi(!!(sn.dogum_yili || sn.sehir)),
+    h('div', { class: 'iki' },
+      metinAlani({ etiket: 'Doğum yılı', nesne: sn, anahtar: 'dogum_yili', yer: 'örn. 1970' }),
+      metinAlani({ etiket: 'Doğum yeri', nesne: sn, anahtar: 'dogum_yeri', yer: 'örn. İstanbul' }),
+      metinAlani({ etiket: 'Yaşadığı ve çalıştığı şehir', nesne: sn, anahtar: 'sehir', yer: 'örn. Paris' }))));
   m.append(kart('Biyografi', 'Paragrafları boş bir satırla ayırın.', durumCipi(doluMu(T.site.biyografi)),
     dilAlani({ etiket: 'Biyografi metni', nesne: T.site.biyografi, cok: true, satir: 9, oninput: () => {} })));
   m.append(kart('Atölye notu', 'Sanatçının kendi sözleri. Paragrafları boş bir satırla ayırın.', durumCipi(doluMu(T.site.atolye_notu)),
@@ -2503,6 +2518,12 @@ function cizIletisim(m) {
         ipucu: '@ad, ad ya da instagram.com/ad — hepsi olur.' }),
       metinAlani({ etiket: 'Atölye / adres', nesne: sn, anahtar: 'adres', yer: 'örn. Paris 18e' }))));
   epostaDenetle();
+  m.append(kart('Yasal bilgiler', 'Fransa’da her sitede “Mentions légales” sayfası bulunmalı. Sayfa hazır, menünün en altında ve her sayfanın dibinde duruyor. Burada yazdıklarınız “Yayıncı” kısmında görünür; boş bırakırsanız sanatçı adı ve e-posta görünür.',
+    '',
+    h('div', { class: 'iki' },
+      metinAlani({ etiket: 'Ad soyad', nesne: sn, anahtar: 'yasal_ad', yer: 'yalnız yasal sayfada görünür' }),
+      metinAlani({ etiket: 'SIRET ya da Maison des Artistes no', nesne: sn, anahtar: 'siret', yer: 'örn. SIRET 123 456 789 00012',
+        ipucu: 'Eser satıyorsanız yazın. Yazdığınız gibi görünür.' }))));
   m.append(kart('İletişim sayfası metni', 'Bilgilerin altında görünen kısa yazı.', '',
     dilAlani({ etiket: 'Metin', nesne: yaziNesnesi(ILETISIM_YAZI), cok: true, satir: 3,
                varsayilan: varsayilanlar(ILETISIM_YAZI) })));

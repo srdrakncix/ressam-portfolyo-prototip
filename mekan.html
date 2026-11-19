@@ -19,9 +19,23 @@
      gstatic vardi, yani el sikismasi render'i blokeleyen
      googleapis icin degil ondan SONRA gelen host icin
      hazirlaniyordu. Olculdu: font CSS 199->435 ms, ilk boya 456. -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,400&display=swap">
+<!-- Yazı tipi sitenin içinde (assets/yazi, SIL OFL lisansı): Google'a
+     hiçbir istek gitmiyor, ziyaretçinin adresi üçüncü tarafa çıkmıyor
+     (CNIL / GDPR). Kasım 2026. -->
+<style>
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 300 400;
+  font-display: swap; src: url(assets/yazi/cormorant-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 300 400;
+  font-display: swap; src: url(assets/yazi/cormorant-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 300 400;
+  font-display: swap; src: url(assets/yazi/cormorant-italik-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 300 400;
+  font-display: swap; src: url(assets/yazi/cormorant-italik-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+</style>
 
 <style>
 /* Sayfalar arasi gecis. Galeri ayri bir HTML dosyasi oldugu icin
@@ -184,7 +198,7 @@ html.acilis #panel .k-fig::after {
   font-family: var(--serif); font-size: 19px; line-height: 1.2;
   color: var(--title); letter-spacing: 0;
 }
-.cap .gloss { color: var(--soft); font-style: italic; }
+.cap .gloss { color: var(--muted); font-style: italic; }
 .cap .avail { margin-top: 10px; color: var(--soft); }
 
 /* ── metin sayfaları ─────────────────────────────────────────────────────── */
@@ -219,6 +233,13 @@ html.acilis #panel .k-fig::after {
 .row dt { color: var(--soft); font-variant-numeric: tabular-nums; }
 .row b { font-weight: 400; color: var(--ink); }
 .row span { display: block; }
+.rows.etiketli .row { grid-template-columns: 8em 1fr; }
+/* alt bilgi: telif satırı ve yasal bilgiler bağlantısı */
+.alt-bilgi { margin: 72px 0 8px; font-size: var(--t-micro); line-height: 1.6; color: var(--soft);
+  text-align: center; }
+.alt-bilgi a { color: inherit; text-underline-offset: 3px; }
+.gorunmez { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap; }
 .plainlist li { font-size: var(--t-cap); line-height: 1.7; color: var(--muted); }
 .note {
   margin-top: 44px; font-size: var(--t-micro); line-height: 1.65; color: var(--soft);
@@ -233,7 +254,7 @@ html.acilis #panel .k-fig::after {
   min-height: clamp(200px, 30vw, 320px);
   background: #0b0b0d;
 }
-.enter img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .52;
+.enter img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: right center; opacity: .52;
              transition: transform 900ms var(--ease), opacity 600ms var(--ease); }
 .enter:hover img { transform: scale(1.03); opacity: .62; }
 .enter .txt {
@@ -346,7 +367,7 @@ function workBlock(w, opts = {}) {
     '<div class="t"><a href="#/eser/' + w.slug + '">' + w.title + '</a></div>' +
     (gloss ? '<div class="gloss">' + gloss + '</div>' : '') +
     (w.year ? '<div>' + w.year + '</div>' : '') +
-    '<div>' + t('medium') + '</div>' +
+    '<div>' + teknik(w) + '</div>' +
     (w.size ? '<div>' + w.size + '</div>' : '');
   const av = K.el('div', 'avail'); av.textContent = availLine(w.status);
   cap.appendChild(av); d.appendChild(cap);
@@ -362,9 +383,20 @@ function head() {
   return a;
 }
 
+/* Her sayfanın sonunda: telif satırı ve yasal bilgiler. Görünüm kendi
+   içeriğini eşzamanlı ekliyor; alt bilgi ondan sonra, en sona gelsin. */
+function altBilgi() {
+  if (panel.querySelector(':scope > .alt-bilgi')) return;
+  const f = K.el('footer', 'alt-bilgi',
+    '© ' + new Date().getFullYear() + ' ' + SITE.artist.name + '. ' + t('footer_rights') +
+    ' · <a href="#/yasal">' + t('nav_legal') + '</a>');
+  panel.appendChild(f);
+}
+
 function shell(title) {
   panel.innerHTML = '';
   panel.appendChild(head());
+  queueMicrotask(altBilgi);
   document.title = title ? title + ' — ' + SITE.artist.name
                          : SITE.artist.name + ' — ' + t('site_sub');
   scrollTo(0, 0);
@@ -388,6 +420,9 @@ const venueOf = (s) => s.split(' · ').slice(1).join(' · ');
 
 function viewHome() {
   setBackdrop('acilis'); shell(null);
+  /* Sayfanın ana başlığı (arama motoru, ekran okuyucu): görünen ad
+     bağlantı olarak duruyor, başlık gözle görünmüyor. */
+  panel.appendChild(K.el('h1', 'gorunmez', SITE.artist.name + ' — ' + t('site_sub')));
 
   /* ANA SAYFA: iki eser, cercevesiz, tam genislik. Once salonun genel
      gorunusu vardi; musteri karari ile eserin kendisi duruyor. Hangi
@@ -457,7 +492,8 @@ function viewSon() {
   const lede = K.el('div', 'lede');
   lede.appendChild(K.el('h1', null, t('nav_recent')));
   lede.appendChild(K.el('p', null, fill(t('recent_lede'),
-    { n: SITE.works.length, s: SITE.series.length })));
+    { n: adet(SITE.works.length, 'eser'), s: adet(SITE.series.length, 'seri') }) +
+    (SITE.works.some((w) => w.year) ? ' ' + t('recent_order') : '')));
   panel.appendChild(lede);
   [...SITE.works].sort((a, b) => b.year - a.year)
     .forEach((w, i) => panel.appendChild(workBlock(w, { eager: i < 2 })));
@@ -490,13 +526,17 @@ function viewEser(slug) {
   const kunye = K.el('div', 'page');
   const seri = (L().series[w.series] || K.seriesOf(w.series) || {}).title || '';
   const not = (L().works[w.id] || {}).note || w.note;
+  /* Yıl, teknik ve ölçü resmin altındaki yazıda zaten var; burada
+     yalnız orada olmayanlar (seri, koleksiyon). Eskiden ikisi de bir
+     kez daha basılıyordu ve boş bir sol sütunla içeride duruyordu. */
   const satir = [];
   if (seri) satir.push([t('lbl_series'), seri]);
-  if (w.year) satir.push([t('lbl_year'), String(w.year)]);
-  satir.push([t('lbl_medium'), t('medium')]);
-  if (w.size) satir.push([t('lbl_size'), w.size]);
   if (w.collection) satir.push([t('nav_coll'), w.collection + (w.collYear ? ', ' + w.collYear : '')]);
-  kunye.appendChild(rowList(satir.map(([a, b]) => ['', a, b])));
+  if (satir.length) {
+    const dl = rowList(satir);
+    dl.classList.add('etiketli');
+    kunye.appendChild(dl);
+  }
   /* Not ve e-posta YOKSA satir da yok: bos not ekrana tek basina “”
      basiyordu; e-posta bosken de " · " artigi kaliyordu. */
   if (not) kunye.appendChild(K.el('p', null, '<span style="color:var(--muted)">“' + not + '”</span>'));
@@ -610,6 +650,24 @@ const viewIletisim = () => textPage('iletisim', t('nav_contact'), (p) => {
   p.appendChild(K.el('p', null, t('contact_body')));
 });
 
+/* YASAL BİLGİLER (mentions légales): Fransa'da her sitede bulunmalı.
+   Yayıncı bilgisi panelden (Sanatçı ve iletişim > Yasal bilgiler);
+   boşsa sanatçı adı ve e-posta. Barındırıcı GitHub Pages. */
+const viewYasal = () => textPage('iletisim', t('nav_legal'), (p) => {
+  const a = SITE.artist;
+  const yay = [a.legalName || a.name, a.siret, a.studio,
+               a.email ? '<a class="mail" href="mailto:' + a.email + '">' + a.email + '</a>' : '']
+    .filter(Boolean);
+  p.appendChild(K.el('h2', null, t('legal_pub')));
+  p.appendChild(K.el('p', null, yay.join('<br>')));
+  p.appendChild(K.el('h2', null, t('legal_host')));
+  p.appendChild(K.el('p', null, t('legal_host_body')));
+  p.appendChild(K.el('h2', null, t('legal_ip')));
+  p.appendChild(K.el('p', null, fill(t('legal_ip_body'), { ad: a.name })));
+  p.appendChild(K.el('h2', null, t('legal_privacy')));
+  p.appendChild(K.el('p', null, t('legal_privacy_body')));
+});
+
 /* Icerigi olmayan sanatci sayfasi cizilmiyor: eski bir baglantiyla
    gelen ziyaretci bos sayfa yerine ana sayfaya duser, adres de ona
    gore duzelir (menu isareti dogru satirda dursun). */
@@ -650,5 +708,6 @@ K.Router
   .on(/^\/yayinlar$/,   icerikliyse('/yayinlar',   viewYayinlar))
   .on(/^\/basin$/,      icerikliyse('/basin',      viewBasin))
   .on(/^\/iletisim$/,   icerikliyse('/iletisim',   viewIletisim))
+  .on(/^\/yasal$/,      viewYasal)
   .start();
 </script>

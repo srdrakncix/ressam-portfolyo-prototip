@@ -171,8 +171,15 @@ else:
         yol = os.path.join(SITE, *y.split('/'))
         if not os.path.exists(yol):
             continue
-        js = '\n'.join(re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>',
-                                  io.open(yol, encoding='utf-8').read(), re.S))
+        ham = io.open(yol, encoding='utf-8').read()
+        # Google bilgisi (schema.org JSON-LD) betik değil veri: JSON olarak denetlenir.
+        for ld in re.findall(r'<script type="application/ld\+json">(.*?)</script>', ham, re.S):
+            try:
+                json.loads(ld)
+            except ValueError as e:
+                hata('bozuk JSON-LD: ' + y + ' — ' + str(e)[:120])
+        js = '\n'.join(re.findall(r'<script(?![^>]*\b(?:src=|type="application/ld\+json"))[^>]*>(.*?)</script>',
+                                  ham, re.S))
         gec = os.path.join(tempfile.gettempdir(), '_denetim.js')
         io.open(gec, 'w', encoding='utf-8').write(js)
         r = subprocess.run([node, '--check', gec], capture_output=True, text=True)

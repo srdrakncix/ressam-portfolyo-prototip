@@ -66,6 +66,8 @@ for ad, yol in (('önizleme', ('onizleme', 'index.html')), ('galeri', ('onizleme
     s_ = io.open(os.path.join(SITE, *yol), encoding='utf-8').read()
     # Sayfa verisindeki (const SITE) Türkçe çeviri tablosu hariç: o, dil değişince kullanılıyor.
     s_ = re.sub(r'const SITE = .*', '', s_)
+    # Öteki diller paylaşım kartında 'alternatif' olarak duruyor (Kasım 2026): sabit sayılmaz.
+    s_ = re.sub(r'<meta property="og:locale:alternate"[^>]*>', '', s_)
     kontrol(ad + ' og:locale en_GB', 'og:locale" content="en_GB"' in s_)
     kontrol(ad + ' kaynağında Türkçe sabit yok',
             not re.search(r'Her eser diğerlerine|JavaScript gerekiyor|tr_TR', s_), ad)
@@ -198,8 +200,12 @@ with sync_playwright() as pw:
         pg.wait_for_timeout(200)
     yeni = json.loads(depo.dosyalar()['icerik/site.json'])
     kontrol('yayınlayınca site.json ana_dil = fr', yeni.get('ana_dil') == 'fr', yeni.get('ana_dil'))
-    kontrol('başka hiçbir şey değişmedi', {k: v for k, v in yeni.items() if k != 'ana_dil'} ==
-            {k: v for k, v in json.loads(ilk['icerik/site.json']).items() if k != 'ana_dil'})
+    def _sade(x):
+        # Panel eksik alanları boş olarak tamamlıyor (ör. sanatçının doğum yılı, Kasım 2026): değişiklik sayılmaz.
+        x = {k: v for k, v in x.items() if k != 'ana_dil'}
+        x['sanatci'] = {k: v for k, v in (x.get('sanatci') or {}).items() if v != ''}
+        return x
+    kontrol('başka hiçbir şey değişmedi', _sade(yeni) == _sade(json.loads(ilk['icerik/site.json'])))
 
     # Kaydet bildirimi Yayınla'yı hatırlatıyor (ressam Kaydet'i yayın sandı).
     kart.get_by_role('radio', name='İngilizce').click()

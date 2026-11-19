@@ -278,6 +278,8 @@ def build_data():
             'credit': k.get('kaynak_kredisi', ''),
             '_gloss': k.get('gloss') or {},
             '_not':   k.get('not') or {},
+            # Teknik eserde ayrıca yazılmışsa (panel: "Teknik farklıysa").
+            '_teknik': k.get('teknik') if isinstance(k.get('teknik'), dict) else {},
         })
 
     # ── seri yıl aralıkları ESERLERDEN türetiliyor ──────────────────────
@@ -304,7 +306,10 @@ def build_data():
         # site.json'daki Turkce alan adlari.
         'artist':       {'name': sn['ad'], 'mark': sn['ad'], 'email': sn['eposta'],
                          'phone': sn['telefon'], 'studio': sn['adres'],
-                         'instagram': sn['instagram']},
+                         'instagram': sn['instagram'],
+                         'born': sn['dogum_yili'], 'birthplace': sn['dogum_yeri'],
+                         'based': sn['sehir'],
+                         'legalName': sn['yasal_ad'], 'siret': sn['siret']},
         'bio':          tr['bio'],
         'cv':           tr['cv'],
         'collections':  tr['collections'],
@@ -321,6 +326,7 @@ def build_data():
         'anaDil':       S['ana_dil'],
         '_belirtec':    {'__AD__': sn['ad'], '__ALT__': UI[S['ana_dil']]['site_sub'],
                          '__META__': UI[S['ana_dil']]['meta_desc'],
+                         '__META_GALERI__': UI[S['ana_dil']]['gal_title'] + ' — ' + UI[S['ana_dil']]['meta_desc'],
                          '__TEKNIK__': UI[S['ana_dil']]['medium'],
                          '__ESERLER__': UI[S['ana_dil']]['gal_works'],
                          '__YEREL__': {'tr': 'tr_TR', 'en': 'en_GB', 'fr': 'fr_FR'}[S['ana_dil']],
@@ -372,7 +378,9 @@ def build_i18n(S, UI, works):
                              for x in S['seriler']},
             # Eser adi CEVRILMEZ; gloss adin altinda duran aciklayici karsilik.
             'works':        {w['id']: {'gloss': '' if lang == 'tr' else w['_gloss'].get(lang, ''),
-                                       'note': w['_not'].get(lang) or w['_not'].get('tr', '')}
+                                       'note': w['_not'].get(lang) or w['_not'].get('tr', ''),
+                                       'medium': V.dilde({d: V.temizle(w['_teknik'].get(d) or '')
+                                                          for d in V.DILLER}, lang)}
                              for w in works},
             'cv':           cv,
             'publications': [[x['yil'], x['ad'], V.dilde(x['aciklama'], lang)]

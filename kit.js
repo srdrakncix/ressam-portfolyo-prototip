@@ -102,7 +102,8 @@ const K = (() => {
     /* Eksik alanlar alt metinden de dusuyor: "Eser 1, 0 — Tuval uzerine
        yagli boya, " diye bir alt metin ekran okuyucuya sacma geliyor. */
     fig.dataset.alt = [w.title, w.year || null].filter(Boolean).join(', ') +
-                      ' — ' + [w.medium, w.size || null].filter(Boolean).join(', ');
+                      ' — ' + [typeof teknik === 'function' ? teknik(w) : w.medium,
+                               w.size || null].filter(Boolean).join(', ');
 
     const lq = document.createElement('img');
     lq.className = 'k-lqip';
