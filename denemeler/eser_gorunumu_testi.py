@@ -47,12 +47,24 @@ def serit_var(pg, sec, ad):
     return {k: v for k, v in kenar.kutu(im)[1].items() if v}
 
 
+# eser-9: fotoğrafta tuvalin yanındaki duvar (kahverengi, düz değil) sağ
+# kenarda 14 px görünüyordu (bağımsız inceleme, 19 Kasım 2026). kenar.py düz
+# siyah/beyaz şeride bakar, bunu görmez; kaynak elle kırpıldı. Ölçü: en sağ
+# 4 sütunun kızıllığı (R-B) 20-30 px içerdekinden farklı değil.
+from PIL import ImageStat  # noqa: E402
+_e9 = Image.open(os.path.join(SITE, 'assets', 'eser-9.webp')).convert('RGB')
+def _kizil(x0, x1):
+    st = ImageStat.Stat(_e9.crop((x0, 0, x1, _e9.height)))
+    return st.mean[0] - st.mean[2]
+_fark = abs(_kizil(_e9.width - 4, _e9.width) - _kizil(_e9.width - 30, _e9.width - 20))
+kontrol('eser-9 sağ kenarında duvar şeridi yok', _fark < 8, round(_fark, 1))
+
 with sync_playwright() as pw:
     tr = pw.chromium.launch(channel='msedge')
     pg = tr.new_page(viewport={'width': 1440, 'height': 900}, locale='tr-TR')
     hs = []
     pg.on('pageerror', lambda e: hs.append(str(e)))
-    for slug in ('eser-2', 'eser-1', 'eser-3'):
+    for slug in ('eser-2', 'eser-1', 'eser-3', 'eser-9', 'eser-10'):
         pg.goto(A + '#/eser/' + slug)
         pg.wait_for_timeout(1800)
         n = pg.locator('#panel figure.work').count()
@@ -60,25 +72,27 @@ with sync_playwright() as pw:
         kontrol(slug + ' "Sergide" yazısı yok', 'Sergide' not in pg.inner_text('#panel'))
         s = serit_var(pg, '#panel figure.work img', 'eser-sayfasi-' + slug)
         kontrol(slug + ' eser sayfasında kenar şeridi yok', not s, s)
-    pg.goto(A + 'galeri/')
-    pg.wait_for_timeout(2500)
-    pg.locator('a[href*="eser-2"]').first.click()
-    pg.wait_for_timeout(1500)
-    buyuk = pg.locator('img:visible').evaluate_all(
-        "l => l.map(i => [i.getBoundingClientRect().width * i.getBoundingClientRect().height, i.currentSrc])"
-        ".sort((a, b) => b[0] - a[0])[0]")
-    kontrol('galeri büyük görünüm açıldı', buyuk and 'eser-2' in buyuk[1], buyuk and buyuk[1][-40:])
-    pg.screenshot(path=os.path.join(BURASI, 'galeri-buyuk-eser-2.png'))
-    yol = os.path.join(BURASI, 'galeri-buyuk-eser-2.png')
-    # büyük görselin kutusunu ekran görüntüsünden kes
-    kutu = pg.locator('img:visible').evaluate_all(
-        "l => { const i = l.sort((a, b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height"
-        " - a.getBoundingClientRect().width * a.getBoundingClientRect().height)[0].getBoundingClientRect();"
-        " return [i.left, i.top, i.right, i.bottom]; }")
-    im = Image.open(yol).convert('RGB').crop(tuple(round(v) for v in kutu))
-    im = im.crop((1, 1, im.width - 1, im.height - 1))
-    s = {k: v for k, v in kenar.kutu(im)[1].items() if v}
-    kontrol('galeri büyük görünümde kenar şeridi yok', not s, s)
+    for slug in ('eser-2', 'eser-9', 'eser-10'):
+        pg.goto(A + 'galeri/')
+        pg.wait_for_timeout(2500)
+        pg.locator('a[href$="/%s"], a[href$="#/eser/%s"]' % (slug, slug)).first.click()
+        pg.wait_for_timeout(1500)
+        buyuk = pg.locator('img:visible').evaluate_all(
+            "l => l.map(i => [i.getBoundingClientRect().width * i.getBoundingClientRect().height, i.currentSrc])"
+            ".sort((a, b) => b[0] - a[0])[0]")
+        kontrol(slug + ' galeri büyük görünüm açıldı', buyuk and (slug + '.webp') in buyuk[1] or
+                (buyuk and (slug + '-') in buyuk[1]), buyuk and buyuk[1][-40:])
+        yol = os.path.join(BURASI, 'galeri-buyuk-%s.png' % slug)
+        pg.screenshot(path=yol)
+        # büyük görselin kutusunu ekran görüntüsünden kes
+        kutu = pg.locator('img:visible').evaluate_all(
+            "l => { const i = l.sort((a, b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height"
+            " - a.getBoundingClientRect().width * a.getBoundingClientRect().height)[0].getBoundingClientRect();"
+            " return [i.left, i.top, i.right, i.bottom]; }")
+        im = Image.open(yol).convert('RGB').crop(tuple(round(v) for v in kutu))
+        im = im.crop((1, 1, im.width - 1, im.height - 1))
+        s = {k: v for k, v in kenar.kutu(im)[1].items() if v}
+        kontrol(slug + ' galeri büyük görünümde kenar şeridi yok', not s, s)
     kontrol('sayfa hatası yok', not hs, hs[:2])
     tr.close()
 srv.shutdown()

@@ -181,13 +181,18 @@ function onizlemeIcin(route) {
      eksiklikten kötü: koleksiyoner bunu görünce kataloğun geri kalanına
      da güvenmez. Yıl yoksa aralık da yok. */
   const yillar = SITE.works.map((w) => w.year).filter(Boolean);
+  /* "10 eser · 1 seri" sayfanın dilinde (İngilizce sitede Türkçe kalıyordu). */
+  const ADET = { tr: { eser: ['eser', 'eser'], seri: ['seri', 'seri'] },
+                 en: { eser: ['work', 'works'], seri: ['series', 'series'] },
+                 fr: { eser: ['œuvre', 'œuvres'], seri: ['série', 'séries'] } };
+  const adet = (n, tur) => n + ' ' + (ADET[LANG] || ADET.tr)[tur][n === 1 ? 0 : 1];
   const aralik = yillar.length
     ? Math.min(...yillar) + ' — ' + Math.max(...yillar) : '';
 
   if (!route) {
     return { ust: SITE.artist.mark, ad: SITE.artist.name,
-             alt: [SITE.works.length + ' eser',
-                   SITE.series.length + ' seri',
+             alt: [adet(SITE.works.length, 'eser'),
+                   adet(SITE.series.length, 'seri'),
                    aralik || null].filter(Boolean).join(' · '),
              img: yeniEser() };
   }
@@ -195,7 +200,7 @@ function onizlemeIcin(route) {
     return { ust: t('gal_label'), ad: t('gal_title'), alt: kisalt(t('gal_sub'), 150), img: yeniEser() };
   }
   if (route === '/son') {
-    return { ust: t('nav_recent'), ad: SITE.works.length + ' eser · ' + SITE.series.length + ' seri',
+    return { ust: t('nav_recent'), ad: adet(SITE.works.length, 'eser') + ' · ' + adet(SITE.series.length, 'seri'),
              alt: [aralik || null, t('medium')].filter(Boolean).join(' · '),
              img: yeniEser() };
   }
@@ -205,7 +210,7 @@ function onizlemeIcin(route) {
     const base = K.seriesOf(key) || {};
     const cev = (L().series || {})[key] || base;
     const es = seriEserleri(key);
-    return { ust: es.length + ' eser · ' + (base.years || ''), ad: cev.title || base.title,
+    return { ust: [adet(es.length, 'eser'), base.years].filter(Boolean).join(' · '), ad: cev.title || base.title,
              alt: kisalt(cev.blurb || base.blurb, 160), img: es[0] };
   }
   if (route === '/atolye')    return { ust: t('nav_studio'),  ad: kisalt((L().statement || SITE.statement || [''])[0], 62),

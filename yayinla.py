@@ -257,6 +257,19 @@ def _html(s):
             .replace('>', '&gt;').replace('"', '&quot;'))
 
 
+YAKINDA_SABIT = {
+    'fr': {'BASLIK': 'Site en construction', 'ACIKLAMA': "peinture à l'huile. Le site est en construction.",
+           'OG': "Peinture à l'huile. À très bientôt.", 'YEREL': 'fr_FR', 'DILETIKET': 'Langue',
+           'SAHNE': 'De petits ouvriers construisent et peignent un immense tableau sur un échafaudage'},
+    'en': {'BASLIK': 'Site under construction', 'ACIKLAMA': 'oil painting. The site is under construction.',
+           'OG': 'Oil painting. Coming soon.', 'YEREL': 'en_GB', 'DILETIKET': 'Language',
+           'SAHNE': 'Tiny workers on a scaffold building and painting a huge canvas'},
+    'tr': {'BASLIK': 'Site yapım aşamasında', 'ACIKLAMA': 'yağlı boya resim. Site yapım aşamasında.',
+           'OG': 'Yağlı boya. Çok yakında.', 'YEREL': 'tr_TR', 'DILETIKET': 'Dil',
+           'SAHNE': 'Minik işçiler iskelede dev bir tabloyu inşa edip boyuyor'},
+}
+
+
 def yakinda_sayfasi(S, zemin):
     """yakinda.html + panelden gelenler: ad, üç yazı (üç dilde), zemin."""
     import json as _j
@@ -266,6 +279,11 @@ def yakinda_sayfasi(S, zemin):
     s = io.open(os.path.join(KOK, 'yakinda.html'), encoding='utf-8').read()
     s = s.replace('__AD__', _html(S['sanatci']['ad']))
     s = s.replace('__YK_DIL__', S['ana_dil'])
+    # Sayfa kaynağı (başlık, açıklama, paylaşım kartı) ana dilde; betik
+    # ziyaretçinin seçtiği dile çeviriyor. Metinler yakinda.html'deki M ile aynı.
+    sabit = YAKINDA_SABIT[S['ana_dil']]
+    for alan, deger in sabit.items():
+        s = s.replace('__YK_%s__' % alan, _html(deger))
     for alan in ('teknik', 'mesaj', 'alt'):
         # HTML'deki ilk hâl sitenin ana dilinde; betik dili değiştiriyor.
         s = s.replace('__YK_%s__' % alan.upper(), _html(UI[S['ana_dil']]['yakinda_' + alan]))

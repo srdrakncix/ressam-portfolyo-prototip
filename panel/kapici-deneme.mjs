@@ -27,10 +27,41 @@ function cagir(yol, secim = {}, ortam = ORTAM) {
   return onRequest({ request: istek, env: ortam, params: { yol: parca } });
 }
 
-/* GitHub'a giden isteği yakala; ağa çıkma. */
+/* GitHub'a giden isteği yakala; ağa çıkma. Dal oynatan istekleri kapıcı
+   önce GitHub'dan okuyup denetliyor (commitDenetle): bunun için küçük bir
+   sahte nesne deposu. Kök ağaçlar: kod (functions, .github…) + icerik. */
+const h40 = (c) => c.repeat(40);
+const KOD = [{ path: 'build.py', mode: '100644', type: 'blob', sha: h40('1') },
+             { path: 'functions', mode: '040000', type: 'tree', sha: h40('2') }];
+const ESKI_KOD = [{ path: 'build.py', mode: '100644', type: 'blob', sha: h40('9') },
+                  { path: 'functions', mode: '040000', type: 'tree', sha: h40('8') }];
+const icerik = (c) => ({ path: 'icerik', mode: '040000', type: 'tree', sha: h40(c) });
+const AGAC = {
+  [h40('a')]: { tree: [...KOD, icerik('3')] },            // main'in ağacı
+  [h40('b')]: { tree: [...KOD, icerik('4')] },            // yalnız içerik değişmiş
+  [h40('c')]: { tree: [...ESKI_KOD, icerik('4')] },       // eski sürümün kodu
+  [h40('d')]: { tree: [icerik('4')] },                    // base_tree'siz: kod silinmiş
+};
+const ANA = h40('e');
+const COMMIT = {
+  [ANA]:      { tree: { sha: h40('a') }, parents: [{ sha: h40('0') }] },
+  [h40('f')]: { tree: { sha: h40('b') }, parents: [{ sha: ANA }] },                 // panelin commit'i
+  [h40('5')]: { tree: { sha: h40('c') }, parents: [{ sha: ANA }] },                 // eski kod
+  [h40('6')]: { tree: { sha: h40('d') }, parents: [{ sha: ANA }] },                 // kod silinmiş
+  [h40('7')]: { tree: { sha: h40('b') }, parents: [{ sha: h40('f') }] },            // main'den bir adım ileride
+  [h40('b').slice(0, 39) + 'c']: { tree: { sha: h40('b') }, parents: [{ sha: ANA }, { sha: h40('f') }] },  // iki ebeveyn
+};
 let sonIstek = null, ghDurum = 200;
 globalThis.fetch = async (adres, secim) => {
   sonIstek = { adres: String(adres), secim: secim };
+  const yol = String(adres).split('/repos/srdrakncix/ressam-portfolyo-prototip/')[1] || '';
+  const m = (!secim || !secim.method || secim.method === 'GET') && /^git\/(commits|trees)\/([0-9a-f]{40})$/.exec(yol);
+  if (ghDurum === 200 && m) {
+    const n = (m[1] === 'commits' ? COMMIT : AGAC)[m[2]];
+    return new Response(JSON.stringify(n || { message: 'Not Found' }), { status: n ? 200 : 404 });
+  }
+  if (ghDurum === 200 && yol === 'git/ref/heads/main' && !(secim && secim.method))
+    return new Response(JSON.stringify({ object: { sha: ANA } }), { status: 200 });
   return new Response(JSON.stringify({ sahte: true }), { status: ghDurum });
 };
 
@@ -98,7 +129,7 @@ const giris = (sifre, kullanici = 'saglam', ek = {}) => cagir('giris', Object.as
      sonIstek.adres.endsWith('/actions/runs?head_sha=abc&per_page=10'));
   ol('kayıtlar listelenebiliyor', (await cagir('gh/git/matching-refs/heads/kayit-', { headers: C })).status === 200);
   ol('kayıt dalı oluşturulabiliyor', (await cagir('gh/git/refs', { method: 'POST', headers: C,
-     body: JSON.stringify({ ref: 'refs/heads/kayit-abc123', sha: 'a'.repeat(40) }) })).status === 200);
+     body: JSON.stringify({ ref: 'refs/heads/kayit-abc123', sha: h40('f') }) })).status === 200);
   ol('main ya da başka dal oluşturulamıyor', (await cagir('gh/git/refs', { method: 'POST', headers: C,
      body: JSON.stringify({ ref: 'refs/heads/main2', sha: 'a'.repeat(40) }) })).status === 403);
   ol('kayıt silinebiliyor', (await cagir('gh/git/refs/heads/kayit-abc123', { method: 'DELETE', headers: C })).status === 200);
@@ -109,7 +140,9 @@ const giris = (sifre, kullanici = 'saglam', ek = {}) => cagir('giris', Object.as
   ol('yayın yeniden başlatılamıyor', (await cagir('gh/actions/runs/1/rerun', { method: 'POST', headers: C, body: '{}' })).status === 403);
   const sha = 'a'.repeat(40);
   for (const u of ['git/commits/' + sha, 'git/trees/' + sha + '?recursive=1', 'git/blobs/' + sha])
-    ol('izinli okuma: ' + u.split('?')[0].slice(0, 12), (await cagir('gh/' + u, { headers: C })).status === 200);
+    /* İzin = GitHub'a gitti (sahte depo yoksa 404 der; kapıcının reddi 403). */
+    ol('izinli okuma: ' + u.split('?')[0].slice(0, 12), (await cagir('gh/' + u, { headers: C })).status !== 403 &&
+       sonIstek.adres.endsWith('/' + u));
   for (const [u, m] of [['contents/functions/api/x.js', 'GET'], ['contents/icerik/site.json', 'PUT'],
                          ['git/trees/../../../user', 'GET'], ['actions/workflows', 'GET'],
                          ['git/refs/heads/baska', 'PATCH'], ['hooks', 'POST'], ['git/ref/heads/main', 'DELETE']])
@@ -122,7 +155,21 @@ const giris = (sifre, kullanici = 'saglam', ek = {}) => cagir('giris', Object.as
   ol('icerik/.. kaçışı yazılamıyor', (await agac(['icerik/../build.py'])).status === 403);
   const zorla = await cagir('gh/git/refs/heads/main', { method: 'PATCH', headers: C, body: JSON.stringify({ sha: sha, force: true }) });
   ol('zorla dal güncellemesi 403', zorla.status === 403);
+  /* Dal oynatmadan önce commit denetimi (bağımsız inceleme, 19 Kasım 2026). */
+  const yayinla = (s) => cagir('gh/git/refs/heads/main', { method: 'PATCH', headers: C, body: JSON.stringify({ sha: s }) });
+  ol('yalnız içeriği değişen commit yayınlanabiliyor', (await yayinla(h40('f'))).status === 200);
+  ol('eski sürümün koduna bağlanan commit yayınlanamıyor', (await yayinla(h40('5'))).status === 403);
+  ol('base_tree’siz (kodu silen) commit yayınlanamıyor', (await yayinla(h40('6'))).status === 403);
+  ol('iki ebeveynli commit yayınlanamıyor', (await yayinla(h40('b').slice(0, 39) + 'c')).status === 403);
+  const ara = await yayinla(h40('7'));
+  ol('main’in hemen ardından gelmeyen commit: "aynı anda yayın" (422)', ara.status === 422, ara.status);
+  ol('olmayan commit 422', (await yayinla(h40('3'))).status === 422);
+  ol('kayıt dalı da yalnız içerik değişikliğine bağlanabiliyor', (await cagir('gh/git/refs', { method: 'POST', headers: C,
+     body: JSON.stringify({ ref: 'refs/heads/kayit-kotu', sha: h40('5') }) })).status === 403);
+  ol('kayıt dalı eski koda ileri alınamıyor', (await cagir('gh/git/refs/heads/kayit-abc', { method: 'PATCH', headers: C,
+     body: JSON.stringify({ sha: h40('6') }) })).status === 403);
   ghDurum = 401;
+  ol('denetimde anahtar geçersizse 424', (await yayinla(h40('f'))).status === 424);
   const s = await cagir('gh/git/ref/heads/main', { headers: C });
   ol('anahtarın süresi dolmuşsa 424 (oturum bitti sanılmasın)', s.status === 424 && /Serdar/.test((await s.json()).hata));
   ghDurum = 200;
@@ -136,6 +183,14 @@ const giris = (sifre, kullanici = 'saglam', ek = {}) => cagir('giris', Object.as
   ol('8 hatadan sonra doğru şifre bile 429', y.status === 429);
   ip = 98;
   ol('başka IP etkilenmiyor', (await giris(ORTAM.SIFRE)).status === 200);
+  /* Vekil üzerinden: hepsi vekilin tek adresinden gelir; ziyaretçi adresi
+     X-Vekil-IP ile ayrılıyor. Bir saldırgan ressamı kilitleyemez. */
+  ip = 50;
+  const vg = (sifre, ziyaretci) => giris(sifre, 'saglam', { headers: { 'Content-Type': 'application/json',
+    'X-Vekil': '1', 'X-Vekil-IP': ziyaretci } });
+  for (let i = 0; i < 8; i++) await vg('yanlis', '203.0.113.9');
+  ol('vekilde saldırgan 8 hatadan sonra 429', (await vg(ORTAM.SIFRE, '203.0.113.9')).status === 429);
+  ol('vekilde ressam (başka ziyaretçi) kilitlenmiyor', (await vg(ORTAM.SIFRE, '198.51.100.7')).status === 200);
 }
 
 /* 6) vekil kipi: anahtar başka projede, istek olduğu gibi oraya */
@@ -154,6 +209,7 @@ const giris = (sifre, kullanici = 'saglam', ek = {}) => cagir('giris', Object.as
      giden.secim.headers.get('X-Panel') === '1' && new TextDecoder().decode(giden.secim.body) === '{"kullanici":"saglam"}');
   ol('vekil: oturum çerezi tarayıcıya dönüyor', (y.headers.get('set-cookie') || '').startsWith('saglam_oturum=abc'));
   ol('vekil: GitHub anahtarı istemiyor', y.status === 200);
+  ol('vekil: ziyaretçinin adresi iletiliyor', giden.secim.headers.get('X-Vekil-IP') === '10.0.0.' + ip);
   const dongu = await cagir('durum', { headers: { 'X-Vekil': '1' } }, VEKIL);
   ol('vekil: kendine dönen istek durduruluyor', dongu.status === 508);
 }

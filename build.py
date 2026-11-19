@@ -322,7 +322,11 @@ def build_data():
         '_belirtec':    {'__AD__': sn['ad'], '__ALT__': UI[S['ana_dil']]['site_sub'],
                          '__META__': UI[S['ana_dil']]['meta_desc'],
                          '__TEKNIK__': UI[S['ana_dil']]['medium'],
-                         '__ESERLER__': UI[S['ana_dil']]['gal_works']},
+                         '__ESERLER__': UI[S['ana_dil']]['gal_works'],
+                         '__YEREL__': {'tr': 'tr_TR', 'en': 'en_GB', 'fr': 'fr_FR'}[S['ana_dil']],
+                         '__JSYOK__': {'tr': 'Eserleri görüntülemek için JavaScript gerekiyor.',
+                                       'en': 'JavaScript is needed to view the works.',
+                                       'fr': 'JavaScript est nécessaire pour afficher les œuvres.'}[S['ana_dil']]},
     }
 
     # Sayfa zeminleri: ressamın kendi tablolarından makro kırpıntılar (zemin.py).
@@ -431,8 +435,11 @@ def write_assets(data, out_dir):
                     parcalar.append('assets/%s %dw' % (ad2, k.width))
                 if parcalar:
                     # Ana dosya en buyuk aday: ayri bir kopya yazmaya
-                    # gerek yok, zaten orijinal olcude.
-                    parcalar.append('%s %dw' % (w['src'], ana.width))
+                    # gerek yok. Genisligi ORIJINALINKI DEGIL, yazilan
+                    # dosyanin kendisi (TAM_EN'e kucultulmus olabilir;
+                    # once orijinal yaziliyordu: 2048w denip 1686 px iniyordu).
+                    with Image.open(os.path.join(adir, name)) as yazilan:
+                        parcalar.append('%s %dw' % (w['src'], yazilan.width))
                     w['srcset'] = ', '.join(parcalar)
 
         w.pop('ortamSrc', None)

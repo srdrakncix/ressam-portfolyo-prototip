@@ -21,8 +21,12 @@
    GITHUB_API yalnız denemede (sahte GitHub'a yönlendirmek için).
 
    ÇALINMIŞ BİR OTURUM BİLE İÇERİKTEN ÖTESİNE DOKUNAMAZ: yalnız panelin
-   kullandığı uçlar açık ve yazılan ağaçta her yol icerik/ altında olmalı —
-   sitenin kodu, bu fonksiyonun kendisi, iş akışları panelden değiştirilemez.
+   kullandığı uçlar açık, yazılan ağaçta her yol icerik/ altında olmalı VE
+   bir dal ileri alınmadan önce commit'i GitHub'dan okunup denetleniyor:
+   tek ebeveyn, ebeveynin ağacından yalnız icerik/ farklı, main için
+   ebeveyn = şu anki main (bkz. commitDenetle). Sitenin kodu, bu fonksiyonun
+   kendisi, iş akışları panelden değiştirilemez — eski bir sürümün ağacına
+   bağlanan commit de geçmez.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 const DEPO = 'srdrakncix/ressam-portfolyo-prototip';
@@ -138,6 +142,46 @@ function govdeIzinli(yol, govde) {
   return '';
 }
 
+/* ── dal ilerletmeden önce commit denetimi ────────────────────────────────
+   govdeIzinli yalnız istek gövdesine bakabiliyor; "git/commits" gövdesindeki
+   ağaç ise depodaki HERHANGİ bir ağaç olabilir (depo herkese açık, eski
+   sürümlerin ağaçları biliniyor) ve base_tree'siz bir ağaç deponun geri
+   kalanını siler. Bu yüzden dal oynatan her istekte hedef commit GitHub'dan
+   okunuyor:
+     - tek ebeveyn;
+     - main için ebeveyn = şu anki main (araya başka commit sıkıştırılamaz);
+     - kök ağaçta icerik dışındaki her girdi ebeveyninkiyle birebir aynı. */
+async function ghOku(ortam, alt) {
+  const taban = String(ortam.GITHUB_API || 'https://api.github.com').replace(/\/+$/, '');
+  const r = await fetch(taban + '/repos/' + DEPO + '/' + alt, {
+    headers: { Authorization: 'Bearer ' + ortam.GITHUB_ANAHTAR, Accept: 'application/vnd.github+json',
+               'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'saglam-panel' },
+  });
+  if (!r.ok) { const e = new Error('GitHub ' + r.status); e.durum = r.status; throw e; }
+  return r.json();
+}
+async function commitDenetle(ortam, sha, anaDal) {
+  if (!new RegExp('^' + SHA + '$').test(String(sha || ''))) return [422, 'Geçersiz commit.'];
+  const c = await ghOku(ortam, 'git/commits/' + sha);
+  if (!Array.isArray(c.parents) || c.parents.length !== 1)
+    return [403, 'Panel yalnızca içerik dosyalarını değiştirebilir.'];
+  const ebeveyn = c.parents[0].sha;
+  if (anaDal) {
+    const ref = await ghOku(ortam, 'git/ref/heads/' + DAL);
+    /* GitHub'ın "fast forward değil" yanıtıyla aynı kod: panel bunu "aynı
+       anda başka bir değişiklik yayınlandı" diye okuyor. */
+    if (!ref.object || ref.object.sha !== ebeveyn) return [422, 'Update is not a fast forward'];
+  }
+  const p = await ghOku(ortam, 'git/commits/' + ebeveyn);
+  const [a, b] = await Promise.all([ghOku(ortam, 'git/trees/' + c.tree.sha), ghOku(ortam, 'git/trees/' + p.tree.sha)]);
+  const disi = (t) => (t.tree || []).filter((x) => x.path !== 'icerik')
+    .map((x) => [x.path, x.mode, x.type, x.sha].join(' ')).sort().join('|');
+  const ic = (a.tree || []).find((x) => x.path === 'icerik');
+  if (a.truncated || b.truncated || !ic || ic.type !== 'tree' || disi(a) !== disi(b))
+    return [403, 'Panel yalnızca içerik dosyalarını değiştirebilir.'];
+  return null;
+}
+
 /* Hatalı giriş sayacı. İzolatlar geçici olduğu için en iyi gayret bir
    yavaşlatma — asıl koruma şifrenin uzunluğu. */
 const denemeler = new Map();
@@ -162,6 +206,10 @@ async function vekil(istek, taban) {
   if (istek.headers.get('X-Vekil')) return cevap({ hata: 'Vekil döngüsü.' }, 508);
   const u = new URL(istek.url);
   const h = new Headers({ 'X-Vekil': '1' });
+  /* Asıl kapıcı bütün panel girişlerini vekilin tek adresinden görürdü:
+     biri 8 yanlış denemeyle ressamı 10 dakika dışarıda bırakabilirdi.
+     Ziyaretçinin adresi iletiliyor; sayaç ona göre tutuluyor. */
+  h.set('X-Vekil-IP', istek.headers.get('CF-Connecting-IP') || 'bilinmiyor');
   for (const ad of ['Cookie', 'Content-Type', 'X-Panel']) {
     const v = istek.headers.get(ad);
     if (v) h.set(ad, v);
@@ -209,7 +257,11 @@ export async function onRequest(baglam) {
 
   /* 2) giriş / çıkış / oturum */
   if (yol === 'giris' && istek.method === 'POST') {
-    const ip = istek.headers.get('CF-Connecting-IP') || 'bilinmiyor';
+    /* Vekilden gelen istekte sayaç, vekilin ilettiği ziyaretçi adresiyle
+       birlikte tutuluyor (yoksa herkes tek kovaya düşer, bkz. vekil). Asıl
+       koruma şifrenin uzunluğu; bu yalnız yavaşlatma. */
+    const ip = (istek.headers.get('CF-Connecting-IP') || 'bilinmiyor') +
+               (istek.headers.get('X-Vekil') ? '|' + (istek.headers.get('X-Vekil-IP') || '') : '');
     if (denemeAsildi(ip)) return cevap({ hata: 'Çok fazla hatalı deneme. On dakika sonra tekrar deneyin.' }, 429);
     let g = {};
     try { g = await istek.json(); } catch (e) { /* boş */ }
@@ -240,6 +292,19 @@ export async function onRequest(baglam) {
     const govde = (istek.method === 'GET' || istek.method === 'HEAD') ? undefined : await istek.text();
     const ret = govde === undefined ? '' : govdeIzinli(alt, govde);
     if (ret) return cevap({ hata: ret }, 403);
+    /* Dal oynatan istek: hedef commit denetleniyor (bkz. commitDenetle). */
+    if ((istek.method === 'PATCH' && alt.indexOf('git/refs/heads/') === 0) ||
+        (istek.method === 'POST' && alt === 'git/refs')) {
+      let sonuc;
+      try {
+        sonuc = await commitDenetle(ortam, JSON.parse(govde || '{}').sha, alt === 'git/refs/heads/' + DAL);
+      } catch (e) {
+        if (e.durum === 401)
+          return cevap({ hata: 'Panelin GitHub anahtarı geçersiz ya da süresi dolmuş. Serdar’a haber verin.' }, 424);
+        return cevap({ hata: 'Değişiklik denetlenemedi; biraz sonra tekrar deneyin.' }, e.durum === 404 ? 422 : 502);
+      }
+      if (sonuc) return cevap({ hata: sonuc[1], message: sonuc[1] }, sonuc[0]);
+    }
 
     const taban = String(ortam.GITHUB_API || 'https://api.github.com').replace(/\/+$/, '');
     const hedef = taban + '/repos/' + DEPO + (alt ? '/' + alt : '') + new URL(istek.url).search;

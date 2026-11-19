@@ -51,7 +51,22 @@ dokunulmaz. "Sergide" (ortam) görseli Kasım 2026'da kaldırıldı (ressamın
 kararı): kayıtlardaki `ortam_gorseli` alanı okunmuyor.
 
 **Denemeler** (`denemeler/`, tarayıcı + sahte GitHub, gerçek siteye dokunmaz):
-`kayit_testi.py`, `yukleme_testi.py`, `eser_gorunumu_testi.py`.
+`kayit_testi.py`, `yukleme_testi.py`, `eser_gorunumu_testi.py`, `dil_testi.py`
+(ana dil, "Selected Works"), `eski_kayit_testi.py` (eski kayıt/taslak açılınca
+sitedeki yeni işler geri gitmiyor), `kapici_ucatan_testi.py` (panel → gerçek
+kapıcı → sahte GitHub; kodu eski sürüme döndürme denemesi reddediliyor).
+
+**Sitenin ana dili** `icerik/site.json` → `ana_dil` (panel: Menü ve yazılar →
+Sitenin ana dili). Ziyaretçi kendisi seçmedikçe site, yapım sayfası ve 404 bu
+dilde açılır; sayfa kaynağının başlık/açıklama/paylaşım kartı da. Tarayıcı
+diline bakılmaz.
+
+**Kayıt ve taslak açmak birleştirir:** kayıt, alındığı günkü hâle (kayıt
+commit'inin ebeveyni) göre değişiklik olarak açılır; o günden beri sitede
+yapılanlar geri gitmez. Tam geri dönüş için Ayarlar → Geçmiş.
+
+**Kapıcı dal oynatmadan önce commit'i GitHub'dan okur:** tek ebeveyn, main için
+ebeveyn = şu anki main, kök ağaçta `icerik` dışı her şey ebeveynle aynı.
 
 **Site kapalıyken** (`yayin.acik = false`) asıl site saglam.fr/onizleme/
 altında da yayınlanır: bağlantısız, noindex, robots.txt'de kapalı — ressam

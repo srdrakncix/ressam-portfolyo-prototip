@@ -743,6 +743,26 @@ function kanonik(x) {
   return JSON.stringify(x === undefined ? null : x);
 }
 const esit = (a, b) => kanonik(a) === kanonik(b);
+/* Üç yollu birleştirme. Eski bir kayıt ya da taslak açılınca yalnız o gün
+   GERÇEKTEN değiştirilen alanlar gelir; o günden beri sitede başka yoldan
+   değişenler (ör. ana dil, "Selected Works") geri gitmez. İki taraf aynı
+   alanı farklı değiştirdiyse kayıt/taslak kazanır. undefined = alan yok. */
+const duzNesne = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+function birlestir(taban, benim, onlar) {
+  const kop = (x) => (x === undefined ? undefined : kopya(x));
+  if (esit(benim, taban)) return kop(onlar);
+  if (esit(onlar, taban)) return kop(benim);
+  if (duzNesne(benim) && duzNesne(onlar)) {
+    const t = duzNesne(taban) ? taban : {};
+    const o = {};
+    for (const k of new Set([...Object.keys(onlar), ...Object.keys(benim)])) {
+      const v = birlestir(t[k], benim[k], onlar[k]);
+      if (v !== undefined) o[k] = v;
+    }
+    return o;
+  }
+  return kop(benim);
+}
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 let alanNo = 0;
 const yeniId = () => 'a' + (++alanNo);
@@ -945,21 +965,31 @@ async function yayinOku() {
 }
 
 /* ── taslak ───────────────────────────────────────────────────────────── */
-function taslakBaslat() {
+async function taslakBaslat() {
   T = { site: kopya(K.site), eser: kopya(K.eser), gorsel: {} };
   let k = null;
   try { k = JSON.parse(localStorage.getItem(TASLAK) || 'null'); } catch (e) { /* bozuk ya da yok */ }
   if (!k) return null;
   /* Taslak, yazıldığı andaki depo hâline göre tutuluyor. O dosya bu arada
-     başka bir yerden değişmişse kullanıcıya söyleniyor. */
+     başka bir yerden değiştiyse taslak üstüne YAZILMIYOR, birleştiriliyor:
+     taslakta değişmemiş alanlar sitedeki yeni hâlde kalır. */
+  const tabanOku = async (sha) => { try { return sha ? await jsonOku(sha) : undefined; } catch (e) { return undefined; } };
   let cakisma = false;
   if (k.site) {
-    T.site = siteDuzelt(k.site);
-    if ((K.dosya[SITE_JSON] || null) !== (k.siteTaban || null)) cakisma = true;
+    const taban = (K.dosya[SITE_JSON] || null) !== (k.siteTaban || null) ? await tabanOku(k.siteTaban) : undefined;
+    if (taban) { cakisma = true; T.site = siteDuzelt(birlestir(siteDuzelt(taban), siteDuzelt(k.site), K.site)); }
+    else T.site = siteDuzelt(k.site);
   }
   for (const [slug, rec] of Object.entries(k.eser || {})) {
-    if (((K.dosya[ESER + slug + '.json']) || null) !== ((k.eserTaban || {})[slug] || null)) cakisma = true;
-    if (rec === null) delete T.eser[slug]; else T.eser[slug] = rec;
+    const tabanSha = (k.eserTaban || {})[slug] || null;
+    let son = rec === null ? undefined : rec;
+    if (((K.dosya[ESER + slug + '.json']) || null) !== tabanSha) {
+      cakisma = true;
+      /* Taslakta eklenen eser bu arada siteye çıkmışsa sitedeki geçerli. */
+      son = !tabanSha && K.eser[slug] !== undefined ? K.eser[slug]
+        : birlestir(await tabanOku(tabanSha), son, K.eser[slug]);
+    }
+    if (son === undefined) delete T.eser[slug]; else T.eser[slug] = son;
   }
   T.gorsel = k.gorsel || {};
   if (!degisiklikler().length) { taslakSil(); return null; }
@@ -2308,18 +2338,42 @@ async function kayitAc(k) {
   try {
     const a = await depoAgaci(k.sha);
     if (!a.dosya[SITE_JSON]) throw new Error('Kayıtta site bilgileri yok.');
-    const site = siteDuzelt(await jsonOku(a.dosya[SITE_JSON]));
-    const eser = {};
-    await Promise.all(Object.keys(a.dosya).filter((p) => p.startsWith(ESER) && p.endsWith('.json'))
-      .map(async (p) => { eser[p.slice(ESER.length, -5)] = await jsonOku(a.dosya[p]); }));
-    /* Kayıttaki fotoğraflardan sitede olmayanlar yayında yazılsın. */
+    /* Taban: kaydın alındığı gün sitede duran hâl (kayıt commit'inin
+       ebeveyni). Kayıttan yalnız o gün değiştirilenler gelir; ressam eski bir
+       kaydı açınca o günden beri yapılan başka işler (ana dil, yazılar…)
+       geri gitmez. Ebeveyn okunamazsa eski davranış: kaydın tamamı. */
+    let b = null;
+    try {
+      const c = await gh('git/commits/' + k.sha);
+      if (c.parents && c.parents[0]) b = await depoAgaci(c.parents[0].sha);
+    } catch (e) { b = null; }
+    const oku = async (x, p) => (x && x.dosya[p] ? jsonOku(x.dosya[p]) : undefined);
+    const tabanDosya = b ? b.dosya : {};
+    const site = siteDuzelt(b
+      ? birlestir(siteDuzelt(await oku(b, SITE_JSON) || {}), siteDuzelt(await oku(a, SITE_JSON)), K.site)
+      : await oku(a, SITE_JSON));
+    const eser = kopya(K.eser);
+    const sluglar = new Set([...Object.keys(a.dosya), ...Object.keys(tabanDosya)]
+      .filter((p) => p.startsWith(ESER) && p.endsWith('.json')).map((p) => p.slice(ESER.length, -5)));
+    if (!b) for (const s of Object.keys(eser)) sluglar.add(s);
+    await Promise.all([...sluglar].map(async (s) => {
+      const p = ESER + s + '.json';
+      const benim = await oku(a, p);
+      /* Kayıtta eklenen eser sitede de varsa (sonradan yayınlanmış) sitedeki geçerli. */
+      const yeniVeSitede = b && !tabanDosya[p] && K.eser[s] !== undefined;
+      const son = !b ? benim : (a.dosya[p] === tabanDosya[p] || yeniVeSitede) ? K.eser[s]
+        : birlestir(await oku(b, p), benim, K.eser[s]);
+      if (son === undefined) delete eser[s]; else eser[s] = son;
+    }));
+    /* Kayıtta o gün eklenen/değişen fotoğraflardan sitede olmayanlar yayında yazılsın. */
     const gorsel = {};
     for (const [p, sha] of Object.entries(a.dosya))
-      if (p.startsWith(GORSEL) && K.dosya[p] !== sha) gorsel[p] = sha;
+      if (p.startsWith(GORSEL) && K.dosya[p] !== sha && (!b || tabanDosya[p] !== sha)) gorsel[p] = sha;
     T = { site: site, eser: eser, gorsel: gorsel };
     cekmeceKapat(true);
     degisti(); ciz();
-    bildir('“' + k.baslik + '” açıldı. Siteye çıkması için Yayınla.', 5000);
+    if (!degisiklikler().length) bildir('“' + k.baslik + '” açıldı: içindekilerin hepsi zaten sitede.', 6000);
+    else bildir('“' + k.baslik + '” açıldı. Siteye çıkması için Yayınla.', 5000);
   } catch (e) {
     onayla('Kayıt açılamadı', e.message, 'Tamam');
   }
@@ -2337,8 +2391,8 @@ async function kayitSil(k) {
 }
 
 function cizKayitlar(m) {
-  m.append(bolumBasi('Kayıtlar', 'Kaydettiğiniz hâller. Kayıtlar sitede görünmez. Birini açınca o hâl buraya gelir; ' +
-    'üzerinde çalışmaya devam edebilir ya da Yayınla ile siteye çıkarabilirsiniz.'));
+  m.append(bolumBasi('Kayıtlar', 'Kaydettiğiniz hâller. Kayıtlar sitede görünmez. Birini açınca o kayıtta yaptığınız ' +
+    'değişiklikler bugünkü sitenin üstüne gelir; üzerinde çalışmaya devam edebilir ya da Yayınla ile siteye çıkarabilirsiniz.'));
   const ust = h('div', { style: 'margin-bottom:16px' },
     h('button', { class: 'dugme ana', type: 'button', onclick: kayitPenceresi, disabled: kaydediliyor }, 'Şu anki hâli kaydet'));
   m.append(ust);
@@ -2753,11 +2807,11 @@ async function baslat() {
     $('#yukleme').textContent = 'Yüklenemedi: ' + e.message;
     return;
   }
-  const geri = taslakBaslat();
+  const geri = await taslakBaslat();
   ustNot = null;
   if (geri) ustNot = h('div', { class: 'ust-not' },
     h('span', {}, 'Yayınlanmamış değişiklikleriniz geri yüklendi (' + tarihYaz(geri.zaman) + ').' +
-      (geri.cakisma ? ' Dikkat: bu arada başka bir yerden de değişiklik yayınlanmış.' : '')),
+      (geri.cakisma ? ' Bu arada siteye başka değişiklikler de yayınlanmış; ikisi birleştirildi, sitedekiler korunuyor.' : '')),
     h('button', { class: 'dugme kucuk', type: 'button', onclick: listeAc }, 'Neler değişti?'),
     h('button', { class: 'metin-dugme', type: 'button', onclick: (e) => { ustNot = null; e.target.parentElement.remove(); } }, 'Kapat'));
   $('#yukleme').hidden = true;

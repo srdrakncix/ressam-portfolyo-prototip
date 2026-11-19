@@ -6,9 +6,9 @@
 <link rel="canonical" href="https://saglam.fr/galeri/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="__ESERLER__ — __AD__">
-<meta property="og:description" content="Her eser diğerlerine göre gerçek ölçekte, aynı alanın içinde.">
+<meta property="og:description" content="__META__">
 <meta property="og:image" content="__OG_GORSEL__">
-<meta property="og:locale" content="tr_TR">
+<meta property="og:locale" content="__YEREL__">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -533,9 +533,8 @@ a { color: inherit; }
 
 <noscript>
   <div style="padding:60px 24px;max-width:34em;margin:0 auto">
-    <h1 style="font-weight:400">Eserler</h1>
-    <p>Bu bölüm JavaScript gerektiriyor.
-       <a href="./">Eserlerin listesine dönün</a>.</p>
+    <h1 style="font-weight:400">__ESERLER__</h1>
+    <p>__JSYOK__</p>
   </div>
 </noscript>
 
@@ -1117,6 +1116,7 @@ function dilUygula() {
   /* Isik kutusu da artik bir kip: etiketi ceviriden. */
   $('#detay').setAttribute('aria-label', t('gal_works'));
   $('#lede h1').textContent = t('gal_works');
+  document.title = t('gal_works') + ' — ' + SITE.artist.name;
   $('#lede .alt').textContent = t('gal_sub');
   /* "Uzerine gelin: eserin kendisi." notu kaldirildi: izgara artik
      zaten eserin kendisini basiyor, yani talimat yanlis olurdu.

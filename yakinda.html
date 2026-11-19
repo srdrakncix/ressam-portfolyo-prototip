@@ -25,13 +25,14 @@
      kaynak Google Fonts (sitenin de kullandığı Cormorant Garamond) ve
      zemin görseli (assets/zemin/oruntu.webp).
      ═══════════════════════════════════════════════════════════════════════ -->
-<title>__AD__ — Site en construction</title>
-<meta name="description" content="__AD__ — peinture à l'huile. Le site est en construction.">
+<title>__AD__ — __YK_BASLIK__</title>
+<meta name="description" content="__AD__ — __YK_ACIKLAMA__">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://saglam.fr/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="__AD__ — Site en construction">
-<meta property="og:description" content="Peinture à l'huile. À très bientôt.">
+<meta property="og:title" content="__AD__ — __YK_BASLIK__">
+<meta property="og:description" content="__YK_OG__">
+<meta property="og:locale" content="__YK_YEREL__">
 <meta property="og:url" content="https://saglam.fr/">
 <meta property="og:image" content="https://saglam.fr/assets/eser-2.webp">
 <meta name="twitter:card" content="summary_large_image">
@@ -154,7 +155,7 @@ h1 {
 <body data-sayfa="yakinda">
 <main class="kart">
   <svg class="sahne" viewBox="0 0 720 330" role="img" aria-labelledby="sahne-ad">
-    <title id="sahne-ad">Minik işçiler iskelede dev bir tabloyu inşa edip boyuyor, yanında binalar yükseliyor</title>
+    <title id="sahne-ad">__YK_SAHNE__</title>
     <!-- Renkler DÜZ HEX: SVG sunum niteliklerinde var(--x) Firefox'ta
          çalışmıyor (ressam Firefox kullanıyor). Değerler :root'takilerle aynı. -->
     <defs>
@@ -434,7 +435,7 @@ h1 {
   <p class="mesaj" data-i="mesaj">__YK_MESAJ__</p>
   <p class="alt" data-i="alt">__YK_ALT__</p>
 
-  <div class="diller" role="group" aria-label="Langue">
+  <div class="diller" role="group" aria-label="__YK_DILETIKET__">
     <button type="button" data-l="tr" lang="tr">TR</button><span aria-hidden="true">·</span>
     <button type="button" data-l="en" lang="en">EN</button><span aria-hidden="true">·</span>
     <button type="button" data-l="fr" lang="fr">FR</button>
@@ -442,8 +443,10 @@ h1 {
 </main>
 
 <script>
-/* Dil: ziyaretçinin tarayıcı dili (tr / en / fr), yoksa Fransızca — alan
-   adı .fr ve ressam Paris'te. Seçim sayfa içinde kalır, saklanmaz. */
+/* Dil: ziyaretçinin asıl sitede ya da burada seçtiği dil; yoksa sitenin ana
+   dili (panel → Menü ve yazılar → Sitenin ana dili). Tarayıcı diline
+   bakılmıyor. Seçim asıl siteyle aynı yerde (cs-lang) saklanıyor. Sayfa
+   kaynağındaki başlık/açıklama da ana dilde (paylaşım kartı, arama motoru). */
 (function () {
   /* Ad panelden geliyor (site.json); derleme <h1>'e yaziyor. */
   var AD = document.querySelector('h1').textContent;
@@ -478,7 +481,11 @@ h1 {
     });
   }
   [].forEach.call(document.querySelectorAll('.diller button'), function (b) {
-    b.addEventListener('click', function () { uygula(b.getAttribute('data-l')); });
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-l');
+      uygula(k);
+      try { localStorage.setItem('cs-lang', k); } catch (e) { /* gizli sekme */ }
+    });
   });
   uygula(sec());
 })();

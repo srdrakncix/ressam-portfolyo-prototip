@@ -54,6 +54,23 @@ m = re.search(r'<meta name="description" content="([^"]*)"', oniz)
 kontrol('arama motorunun gördüğü açıklama İngilizce', m and m.group(1).startswith('Paintings by'), m and m.group(1))
 yk = io.open(os.path.join(SITE, 'index.html'), encoding='utf-8').read()
 kontrol('yapım sayfası kaynağı <html lang="en">', '<html lang="en">' in yk)
+m = re.search(r'<title>([^<]*)</title>', yk)
+kontrol('yapım sayfası kaynağının başlığı İngilizce', m and 'under construction' in m.group(1), m and m.group(1))
+m = re.search(r'<meta name="description" content="([^"]*)"', yk)
+kontrol('yapım sayfası açıklaması İngilizce', m and 'oil painting' in m.group(1), m and m.group(1))
+m = re.search(r'<meta property="og:description" content="([^"]*)"', yk)
+kontrol('yapım sayfası paylaşım kartı İngilizce', m and m.group(1).startswith('Oil painting'), m and m.group(1))
+kontrol('yapım sayfasında Fransızca/Türkçe sabit kalmadı',
+        not re.search(r'en construction|peinture|Minik işçiler|aria-label="Langue"', yk.split('<script>')[0]))
+for ad, yol in (('önizleme', ('onizleme', 'index.html')), ('galeri', ('onizleme', 'galeri', 'index.html'))):
+    s_ = io.open(os.path.join(SITE, *yol), encoding='utf-8').read()
+    # Sayfa verisindeki (const SITE) Türkçe çeviri tablosu hariç: o, dil değişince kullanılıyor.
+    s_ = re.sub(r'const SITE = .*', '', s_)
+    kontrol(ad + ' og:locale en_GB', 'og:locale" content="en_GB"' in s_)
+    kontrol(ad + ' kaynağında Türkçe sabit yok',
+            not re.search(r'Her eser diğerlerine|JavaScript gerekiyor|tr_TR', s_), ad)
+y404 = io.open(os.path.join(SITE, '404.html'), encoding='utf-8').read()
+kontrol('404 sayfası İngilizce', '<html lang="en">' in y404 and 'Page not found' in y404)
 kontrol('yapım sayfasında doldurulmamış belirteç yok', not re.findall(r'__[A-Z][A-Za-z_]*__', yk))
 
 ilk = {}
@@ -102,11 +119,21 @@ with sync_playwright() as pw:
     kontrol('menüde "Selected Works"', 'Selected Works' in menu, re.sub(r'\s+', ' ', menu)[:200])
     kontrol('menüde tek başına eski "Works" yok', not re.search(r'(?<!Selected )\bWorks\b', menu))
     kontrol('menü İngilizce (Gallery)', 'Gallery' in menu)
+    onizleme_metni = pg.evaluate("document.body.innerText")
+    oniz = pg.evaluate("['', '/son', '/seri/eserler'].map((r) => { const o = onizlemeIcin(r);"
+                       " return [o.ust, o.ad, o.alt].join(' | '); })")
+    kontrol('menü önizlemesi İngilizce ("10 works · 1 series")',
+            not any(re.search(r'\d+ (eser|seri)', x) for x in oniz) and '10 works · 1 series' in ' '.join(oniz), oniz)
+    kontrol('ana sayfa kartında "All works" kalmadı', 'All works' not in onizleme_metni)
 
     pg.goto(A + 'onizleme/galeri/')
     pg.wait_for_timeout(2500)
     h1 = pg.locator('#lede h1').inner_text()
     kontrol('galeri başlığı "Selected Works"', h1.strip().lower() == 'selected works', h1)
+    pg.evaluate("setLang('fr')")   # galeride menü açılınca kurulur; kabuğun dil değiştiricisi
+    pg.wait_for_timeout(400)
+    kontrol('galeride dil değişince sekme başlığı da değişiyor', pg.title().startswith('Œuvres choisies'), pg.title())
+    pg.evaluate("localStorage.removeItem('cs-lang')")
     hrefler = pg.locator('a[href*="eser-"]').evaluate_all('l => l.map(a => a.getAttribute("href"))')
     for s in ('eser-9', 'eser-10'):
         kontrol('galeride ' + s + ' var', any(h.endswith(s) or (s + '"') in h or h.split('/')[-1] == s for h in hrefler),
@@ -135,6 +162,10 @@ with sync_playwright() as pw:
     pg.goto(A)
     pg.wait_for_timeout(600)
     kontrol('yapım sayfası da ziyaretçinin seçtiği dili kullanıyor', pg.evaluate('document.documentElement.lang') == 'tr')
+    pg.evaluate("document.querySelector('.diller button[data-l=fr]').click()")
+    pg.reload()
+    pg.wait_for_timeout(600)
+    kontrol('yapım sayfasında seçilen dil (FR) hatırlanıyor', pg.evaluate('document.documentElement.lang') == 'fr')
     kontrol('site sayfalarında hata yok', not hs, hs[:2])
     ctx.close()
 

@@ -23,7 +23,12 @@ def _k(x):
             .replace('>', '&gt;').replace('"', '&quot;'))
 
 
-AD, ALT = _k(_S['sanatci']['ad']), _k(_UI['tr']['site_sub'])
+ANA = _S['ana_dil']
+AD, ALT = _k(_S['sanatci']['ad']), _k(_UI[ANA]['site_sub'])
+# 404 metinleri: ana dil büyük başlıkta, öbür ikisi altta.
+_YOK = {'tr': ('Sayfa bulunamadı', 'Aradığınız sayfa burada değil.'),
+        'en': ('Page not found', 'The page you are looking for is not here.'),
+        'fr': ('Page introuvable', 'La page que vous cherchez n’est pas ici.')}
 
 FAVICON = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <rect width="32" height="32" rx="6" fill="#161c14"/>
@@ -67,11 +72,11 @@ open(os.path.join(SITE, 'sitemap.xml'), 'w', encoding='utf-8').write('\n'.join(s
 
 # 404 — sitenin sade sayfasının diliyle, üç dilde tek satır
 open(os.path.join(SITE, '404.html'), 'w', encoding='utf-8').write(('''<!doctype html>
-<html lang="tr">
+<html lang="__ANA__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sayfa bulunamadı — __AD__</title>
+<title>__YOKBASLIK__ — __AD__</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
@@ -97,14 +102,15 @@ open(os.path.join(SITE, '404.html'), 'w', encoding='utf-8').write(('''<!doctype 
 <body>
 <main>
   <div class="kod">404</div>
-  <h1>Aradığınız sayfa burada değil.</h1>
-  <p lang="en">The page you are looking for is not here.</p>
-  <p lang="fr">La page que vous cherchez n’est pas ici.</p>
+  <h1>__YOKANA__</h1>
+__YOKDIGER__
   <a href="/">__AD__ — __ALT__</a>
 </main>
 </body>
 </html>
-''').replace('__AD__', AD).replace('__ALT__', ALT))
+''').replace('__ANA__', ANA).replace('__YOKBASLIK__', _YOK[ANA][0]).replace('__YOKANA__', _YOK[ANA][1])
+    .replace('__YOKDIGER__', chr(10).join('  <p lang="%s">%s</p>' % (d, _YOK[d][1]) for d in V.DILLER if d != ANA))
+    .replace('__AD__', AD).replace('__ALT__', ALT))
 
 # terk edilmiş Three.js prototipi yayından kalksın
 olu = os.path.join(SITE, 'galeri.html')
