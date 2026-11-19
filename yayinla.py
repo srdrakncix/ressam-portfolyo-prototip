@@ -251,6 +251,15 @@ def main():
     # 6) favicon, robots, sitemap, 404
     print(calistir('site_ek.py'))
 
+    # 7) Cloudflare Pages (Kasım 2026: saglam.fr GitHub Pages'ten Cloudflare'e
+    #    taşındı). Depodaki functions/ (panelin kapıcısı) bu depodan kurulan
+    #    HER Pages projesine eklenir; sitenin adresinde /api açık durmasın:
+    #    _routes.json hiçbir isteği fonksiyona göndermiyor (exclude önce gelir).
+    if os.environ.get('CF_PAGES'):
+        io.open(os.path.join(CIKTI, '_routes.json'), 'w', encoding='utf-8').write(
+            _json.dumps({'version': 1, 'include': ['/*'], 'exclude': ['/*']}) + chr(10))
+        print('_routes.json      fonksiyon kapalı (Cloudflare Pages)')
+
     toplam = sum(os.path.getsize(os.path.join(r, f))
                  for r, _, fs in os.walk(CIKTI) for f in fs)
     print(f'\nsite/              {toplam / 1048576:.2f} MB')
