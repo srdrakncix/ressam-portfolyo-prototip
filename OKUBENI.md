@@ -65,6 +65,14 @@ diline bakılmaz.
 commit'inin ebeveyni) göre değişiklik olarak açılır; o günden beri sitede
 yapılanlar geri gitmez. Tam geri dönüş için Ayarlar → Geçmiş.
 
+**Videolar** (panel → Videolar; site.json `videolar`, dosyalar `icerik/videolar/`,
+kapaklar `icerik/gorseller/video-*.webp`): YouTube/Vimeo bağlantısı ya da kendi
+dosyası. 18 MB'tan büyük dosyayı panel TARAYICIDA küçültür (1280 px, ~2 Mbit/sn
+MP4, ses dahil; videonun süresi kadar sürer, en fazla 8 dk). Sitede "Videos"
+sayfası yalnız görünen video varsa menüde; kareler perdeyle açılır, tıklanınca
+yerinden büyüyüp oynar; YouTube oynatıcısı tıklanana kadar yüklenmez
+(youtube-nocookie). Deneme: `denemeler/video_testi.py` (ffmpeg gerekir).
+
 **Kapıcı dal oynatmadan önce commit'i GitHub'dan okur:** tek ebeveyn, main için
 ebeveyn = şu anki main, kök ağaçta `icerik` dışı her şey ebeveynle aynı.
 

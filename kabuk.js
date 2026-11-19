@@ -228,6 +228,11 @@ function onizlemeIcin(route) {
     return { ust: t('nav_pub') + ' · ' + yay[0][0], ad: yay[0][1], alt: yay[0][2] };
   if (route === '/basin' && bas[0])
     return { ust: t('nav_press') + ' · ' + bas[0][0], ad: bas[0][1], alt: bas[0][2] };
+  if (route === '/video' && (SITE.videos || [])[0]) {
+    const v = SITE.videos[0], vt = ((L().videos || {})[v.id] || {});
+    return { ust: t('nav_video') + ' · ' + SITE.videos.length, ad: vt.title || '',
+             alt: kisalt((vt.blurb || [''])[0] || '', 150) };
+  }
   if (route === '/iletisim')
     return { ust: t('nav_contact'),
              ad: SITE.artist.email || SITE.artist.phone ||
@@ -288,6 +293,8 @@ function menuModel() {
   items.push({ sep: true });
   items.push({ href: '/son', label: t('nav_recent') });
   SITE.series.forEach(s => items.push({ href: '/seri/' + s.key, label: L().series[s.key].title, indent: true }));
+  /* Videolar: ressam panelden ilk videoyu ekleyince satır kendiliğinden çıkar. */
+  if (icerikVar('/video')) items.push({ href: '/video', label: t('nav_video') });
   const sanatci = [['/atolye', 'nav_studio'], ['/biyografi', 'nav_bio'],
                    ['/sergiler', 'nav_exh'], ['/koleksiyon', 'nav_coll'],
                    ['/yayinlar', 'nav_pub'], ['/basin', 'nav_press'],
@@ -311,6 +318,7 @@ function icerikVar(route) {
                                SITE.works.some((w) => w.collection || w.status);
     case '/yayinlar':   return n(SITE.publications);
     case '/basin':      return n(SITE.press);
+    case '/video':      return n(SITE.videos);
     case '/iletisim':   return !!(SITE.artist.email || SITE.artist.phone ||
                                   SITE.artist.instagram || SITE.artist.studio);
   }

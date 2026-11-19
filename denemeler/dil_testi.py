@@ -198,8 +198,9 @@ with sync_playwright() as pw:
         pg.wait_for_timeout(200)
     yeni = json.loads(depo.dosyalar()['icerik/site.json'])
     kontrol('yayınlayınca site.json ana_dil = fr', yeni.get('ana_dil') == 'fr', yeni.get('ana_dil'))
-    kontrol('başka hiçbir şey değişmedi', {k: v for k, v in yeni.items() if k != 'ana_dil'} ==
-            {k: v for k, v in json.loads(ilk['icerik/site.json']).items() if k != 'ana_dil'})
+    # Panel boş listeleri de yazar (ör. "videolar": []); yokla boş aynı şey.
+    sade = lambda d: {k: v for k, v in d.items() if k != 'ana_dil' and v != []}
+    kontrol('başka hiçbir şey değişmedi', sade(yeni) == sade(json.loads(ilk['icerik/site.json'])))
 
     # Kaydet bildirimi Yayınla'yı hatırlatıyor (ressam Kaydet'i yayın sandı).
     kart.get_by_role('radio', name='İngilizce').click()

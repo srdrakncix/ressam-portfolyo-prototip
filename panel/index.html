@@ -469,6 +469,21 @@ dialog ul li { display: flex; gap: 10px; align-items: center; justify-content: s
   margin-bottom: 18px; padding: 12px 16px; border-radius: 10px; background: var(--sari-acik);
   border: 1px solid #eedcb0; color: #6d4c0c; font-size: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
 }
+/* videolar */
+.video-sira { display: flex; gap: 8px; }
+.video-sira input { flex: 1; min-width: 0; }
+.video-ya-da { color: var(--soluk); font-size: 13px; margin: 6px 0 10px; }
+.video-govde { display: grid; grid-template-columns: minmax(180px, 260px) 1fr; gap: 18px; align-items: start; }
+@media (max-width: 700px) { .video-govde { grid-template-columns: 1fr; } }
+.video-on { position: relative; aspect-ratio: var(--oran, 16 / 9); max-height: 320px; background: #1b1b1b; border-radius: 8px;
+  overflow: hidden; display: grid; place-items: center; color: #bbb; font-size: 13px; }
+.video-on img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.video-dugmeler { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.gizli-video .video-on { opacity: .45; }
+.ilerleme-kat { position: absolute; inset: 0; background: rgba(0, 0, 0, .62); display: grid; align-content: center;
+  gap: 10px; padding: 16px; color: #fff; text-align: center; font-size: 13px; }
+.ilerleme { height: 6px; background: rgba(255, 255, 255, .25); border-radius: 3px; overflow: hidden; }
+.ilerleme i { display: block; height: 100%; width: 0; background: #fff; transition: width .3s; }
 </style>
 </head>
 <body>
@@ -621,6 +636,7 @@ const YAPIM = '__YAPIM__';
 const BOLUMLER = [
   ['eserler', '🖼', 'Eserler'],
   ['ana', '⌂', 'Ana sayfa'],
+  ['videolar', '▶', 'Videolar'],
   ['gorunum', '◐', 'Görünüm'],
   ['sanatci', '✎', 'Sanatçı'],
   ['iletisim', '✉', 'İletişim'],
@@ -638,6 +654,8 @@ const YAZI_ETIKET = {
   nav_about_grp: ['Sanatçı', 'menüdeki grup başlığı'], nav_studio: ['Atölye notu', 'menü'],
   nav_bio: ['Biyografi', 'menü'], nav_exh: ['Sergiler', 'menü'], nav_coll: ['Koleksiyonlar', 'menü'],
   nav_pub: ['Yayınlar', 'menü'], nav_press: ['Basın', 'menü'], nav_contact: ['İletişim', 'menü'],
+  nav_video: ['Videolar', 'menü'],
+  video_play: ['“Oynat” düğmesi', 'videolar (ekran okuyucu)'], video_close: ['“Kapat” düğmesi', 'video oynatıcı'],
   site_sub: ['Sekme başlığı', 'addan sonra gelen söz: “SAGLAM — Resim”'],
   medium: ['Teknik', 'her eserin altında yazar'],
   meta_desc: ['Arama motoru açıklaması', 'Google sonuçlarında görünür'],
@@ -662,7 +680,7 @@ const YAZI_ETIKET = {
 };
 const YAZI_GRUP = [
   ['Menü başlıkları', ['nav_gallery', 'nav_recent', 'nav_about_grp', 'nav_studio', 'nav_bio',
-                       'nav_exh', 'nav_coll', 'nav_pub', 'nav_press', 'nav_contact']],
+                       'nav_exh', 'nav_coll', 'nav_pub', 'nav_press', 'nav_contact', 'nav_video']],
   ['Site geneli', ['site_sub', 'medium', 'meta_desc']],
   ['Galeri', ['gal_label', 'gal_title', 'gal_sub', 'gal_works']],
   ['Sanatçı sayfaları', ['exh_solo', 'exh_group']],
@@ -671,6 +689,7 @@ const YAZI_GRUP = [
   ['Eser bilgisi ve galeri', ['lbl_year', 'lbl_medium', 'lbl_size', 'lbl_series',
                               'gal_exit', 'gal_all', 'gal_close', 'gal_empty', 'coll_soon',
                               'zoom_ipucu', 'zoom_ipucu_fare']],
+  ['Videolar', ['video_play', 'video_close']],
 ];
 /* İletişim bölümünde ayrıca gösteriliyor. */
 const ILETISIM_YAZI = 'contact_body';
@@ -679,7 +698,7 @@ const SITE_ETIKET = {
   yayin: 'Site durumu', ana_dil: 'Sitenin ana dili', gorunum: 'Görünüm (arka plan)', sanatci: 'Sanatçı ve iletişim', ana_sayfa: 'Ana sayfa',
   seriler: 'Seriler', biyografi: 'Biyografi', atolye_notu: 'Atölye notu',
   sergiler: 'Sergiler', koleksiyonlar: 'Koleksiyonlar', yayinlar: 'Yayınlar',
-  basin: 'Basın', yazilar: 'Menü ve yazılar',
+  basin: 'Basın', yazilar: 'Menü ve yazılar', videolar: 'Videolar',
 };
 
 /* ── durum ────────────────────────────────────────────────────────────────
@@ -939,6 +958,12 @@ function siteDuzelt(s) {
   }
   for (const k of ['biyografi', 'atolye_notu']) s[k] = Object.assign({ tr: '', en: '', fr: '' }, s[k]);
   for (const k of ['sergiler', 'koleksiyonlar', 'yayinlar', 'basin']) s[k] = Array.isArray(s[k]) ? s[k] : [];
+  /* Yüklemesi yarıda kalmış video (taslakta kalmış) atılır. */
+  s.videolar = (Array.isArray(s.videolar) ? s.videolar : []).filter((v) => v && !v._yukleniyor);
+  for (const v of s.videolar) {
+    v.baslik = Object.assign({ tr: '', en: '', fr: '' }, v.baslik);
+    v.aciklama = Object.assign({ tr: '', en: '', fr: '' }, v.aciklama);
+  }
   s.yazilar = s.yazilar || {};
   for (const d of DILLER) s.yazilar[d] = s.yazilar[d] || {};
   return s;
@@ -1248,7 +1273,7 @@ function cubukYaz() {
         deg.length === 1 ? '1 değişiklik yayınlanmadı' : deg.length + ' değişiklik yayınlanmadı')),
       kaydetD(),
       h('button', { class: 'dugme ana', type: 'button', onclick: yayinla,
-                    disabled: yukleniyor.size > 0 }, yukleniyor.size ? 'Fotoğraf yükleniyor…' : 'Yayınla'));
+                    disabled: yukleniyor.size > 0 }, yukleniyor.size ? ([...yukleniyor].some((x) => String(x).indexOf('video:') === 0) ? 'Video hazırlanıyor…' : 'Fotoğraf yükleniyor…') : 'Yayınla'));
   } else if (izleme && izleme.hata) {
     c.classList.add('hata');
     c.append(h('span', { class: 'nokta' }),
@@ -1281,7 +1306,7 @@ function listeAc() {
   $('#degisiklik-liste').showModal();
 }
 function alanBolumu(alan) {
-  return { yayin: 'ayarlar', ana_dil: 'yazilar', gorunum: 'gorunum', sanatci: 'sanatci', ana_sayfa: 'ana', seriler: 'eserler',
+  return { yayin: 'ayarlar', ana_dil: 'yazilar', videolar: 'videolar', gorunum: 'gorunum', sanatci: 'sanatci', ana_sayfa: 'ana', seriler: 'eserler',
            yazilar: 'yazilar' }[alan] || 'sanatci';
 }
 
@@ -1358,6 +1383,15 @@ function yazilacaklar(t = T) {
     const p = GORSEL + zg.gorsel;
     if (t.gorsel[p] && t.gorsel[p] !== K.dosya[p]) d.push({ yol: p, sha: t.gorsel[p] });
   }
+  /* Videolar: yeni yüklenen dosya ve kapağı; listeden çıkanların dosyaları silinir. */
+  const vYol = (v) => (v.tur === 'dosya' && v.kaynak ? [VIDEO + v.kaynak] : []).concat(v.kapak ? [GORSEL + v.kapak] : []);
+  const simdiki = new Set();
+  for (const v of t.site.videolar || []) for (const p of vYol(v)) {
+    simdiki.add(p);
+    if (t.gorsel[p] && t.gorsel[p] !== K.dosya[p]) d.push({ yol: p, sha: t.gorsel[p] });
+  }
+  for (const v of K.site.videolar || []) for (const p of vYol(v))
+    if (!simdiki.has(p) && K.dosya[p]) d.push({ yol: p, sil: true });
   /* Aynı yol hem yazılıp hem silinmesin: yazma kazanır. */
   const yazilan = new Set(d.filter((x) => !x.sil).map((x) => x.yol));
   return d.filter((x) => !(x.sil && yazilan.has(x.yol)));
@@ -1508,7 +1542,7 @@ function ciz() {
   if (!sunucu && !kilit && jeton) m.append(h('div', { class: 'ust-not' },
     h('span', {}, 'Ressamın giriş yapabilmesi için kullanıcı adı ve şifre kurulmadı.'),
     h('button', { class: 'dugme kucuk ana', type: 'button', onclick: sifrePenceresi }, 'Şimdi kur')));
-  ({ eserler: cizEserler, ana: cizAna, gorunum: cizGorunum, sanatci: cizSanatci, iletisim: cizIletisim,
+  ({ eserler: cizEserler, ana: cizAna, videolar: cizVideolar, gorunum: cizGorunum, sanatci: cizSanatci, iletisim: cizIletisim,
      yazilar: cizYazilar, kayitlar: cizKayitlar, ayarlar: cizAyarlar }[bolum] || cizEserler)(m);
 }
 
@@ -1919,6 +1953,246 @@ async function eserSil(slug) {
 }
 
 /* ── ANA SAYFA ─────────────────────────────────────────────────────────── */
+/* ── VİDEOLAR ──────────────────────────────────────────────────────────────
+   İki yol: YouTube / Vimeo bağlantısı yapıştırmak ya da bilgisayardan dosya
+   seçmek. Dosya büyükse (telefon videoları 100 MB'ı rahat geçer) TARAYICIDA
+   küçültülüyor: video bir kez baştan sona oynatılıp 1280 px, ~2 Mbit/sn
+   MP4 olarak yeniden kaydediliyor (MediaRecorder; ses dahil). Süresi kadar
+   sürer; bu sırada sayfa açık kalmalı. Sonuç depoya fotoğraf gibi gider. */
+const VIDEO = 'icerik/videolar/';
+const VIDEO_SINIR = 18 * 1024 * 1024;      /* kapıcıdan geçen tek dosya üst sınırı */
+const VIDEO_EN_UZUN = 8 * 60;              /* sn; daha uzunu bu sınırda çok bozulur */
+
+/* YouTube / Vimeo bağlantısı → { tur, kaynak }; anlaşılmazsa null. */
+function videoBaglanti(metin) {
+  let u;
+  try { u = new URL(String(metin).trim()); } catch (e) { return null; }
+  const host = u.hostname.replace(/^(www|m|music)\./, '');
+  let m;
+  if (host === 'youtu.be' && (m = u.pathname.match(/^\/([A-Za-z0-9_-]{11})/))) return { tur: 'youtube', kaynak: m[1] };
+  if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    if (u.searchParams.get('v') && /^[A-Za-z0-9_-]{11}$/.test(u.searchParams.get('v')))
+      return { tur: 'youtube', kaynak: u.searchParams.get('v') };
+    if ((m = u.pathname.match(/^\/(?:shorts|embed|live|v)\/([A-Za-z0-9_-]{11})/))) return { tur: 'youtube', kaynak: m[1] };
+  }
+  if ((host === 'vimeo.com' || host === 'player.vimeo.com') && (m = u.pathname.match(/(?:^|\/)(\d{3,12})(?:\/|$)/)))
+    return { tur: 'vimeo', kaynak: m[1] };
+  return null;
+}
+
+function videoKapakAdresi(v) {
+  if (v.kapak) {
+    const sha = T.gorsel[GORSEL + v.kapak];
+    if (sha && yerel[sha]) return yerel[sha];
+    return SITE_KOK + '/assets/video/' + v.kapak;
+  }
+  if (v.tur === 'youtube') return 'https://i.ytimg.com/vi/' + v.kaynak + '/hqdefault.jpg';
+  return '';
+}
+
+function yeniVideoKimligi() {
+  return 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+}
+
+function videoAc_(dosya) {
+  const v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'auto';
+  v.src = URL.createObjectURL(dosya);
+  return new Promise((ok, no) => {
+    v.onloadedmetadata = () => ok(v);
+    v.onerror = () => no(new Error('“' + dosya.name + '” açılamadı. MP4 deneyin ya da videoyu YouTube’a yükleyip bağlantısını ekleyin.'));
+  });
+}
+
+/* Videonun bir karesi → kapak (webp). */
+async function videoKapagi(v) {
+  const an = Math.min(1.2, (v.duration || 2) / 3);
+  await new Promise((ok) => { v.onseeked = ok; v.currentTime = an; setTimeout(ok, 4000); });
+  const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.max(2, Math.round(v.videoWidth * k)); c.height = Math.max(2, Math.round(v.videoHeight * k));
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  return await new Promise((ok) => c.toBlob(ok, 'image/webp', 0.85)) ||
+         await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.88));
+}
+
+/* Büyük videoyu tarayıcıda küçült: canvas (1280 px) + videonun kendi sesi →
+   MediaRecorder. Videonun süresi kadar sürer. */
+async function videoKucult(v, ilerleme) {
+  const sure = v.duration;
+  const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+  const w = Math.max(2, Math.round(v.videoWidth * k / 2) * 2), hh = Math.max(2, Math.round(v.videoHeight * k / 2) * 2);
+  const c = document.createElement('canvas'); c.width = w; c.height = hh;
+  const x = c.getContext('2d');
+  const tip = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']
+    .find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!tip || !v.captureStream) throw new Error('Bu tarayıcı videoyu küçültemiyor. Chrome ya da Edge ile deneyin, ya da videoyu YouTube’a yükleyip bağlantısını ekleyin.');
+  const kaynak = v.captureStream();
+  v.currentTime = 0;
+  await v.play();
+  await new Promise((r) => setTimeout(r, 250));
+  v.pause();
+  await new Promise((ok) => { v.onseeked = ok; v.currentTime = 0; setTimeout(ok, 3000); });
+  const akis = new MediaStream([...c.captureStream(30).getVideoTracks(), ...kaynak.getAudioTracks()]);
+  const bit = Math.max(500000, Math.min(2500000, Math.floor(VIDEO_SINIR * 8 * 0.9 / sure) - 96000));
+  const rec = new MediaRecorder(akis, { mimeType: tip, videoBitsPerSecond: bit, audioBitsPerSecond: 96000 });
+  const parca = [];
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) parca.push(e.data); };
+  const ciz = () => {
+    x.drawImage(v, 0, 0, w, hh);
+    ilerleme(Math.min(0.99, v.currentTime / sure));
+    if (!v.ended && !v.paused) (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(ciz) : requestAnimationFrame(ciz));
+  };
+  x.drawImage(v, 0, 0, w, hh);
+  rec.start(1000);
+  await v.play();
+  v.requestVideoFrameCallback ? v.requestVideoFrameCallback(ciz) : requestAnimationFrame(ciz);
+  await new Promise((ok) => { v.onended = ok; });
+  await new Promise((ok) => { rec.onstop = ok; rec.stop(); });
+  ilerleme(1);
+  return { blob: new Blob(parca, { type: tip.split(';')[0] }), uz: tip.indexOf('mp4') >= 0 ? 'mp4' : 'webm' };
+}
+
+async function videoHazirla(dosya, ilerleme) {
+  const v = await videoAc_(dosya);
+  if (!v.videoWidth) throw new Error('“' + dosya.name + '” içinde görüntü bulunamadı.');
+  const oran = v.videoWidth / v.videoHeight;
+  if (v.duration > VIDEO_EN_UZUN)
+    throw new Error('Video ' + Math.round(v.duration / 60) + ' dakika; buraya en fazla ' + VIDEO_EN_UZUN / 60 +
+                    ' dakikalık video eklenebiliyor. Uzun videoyu YouTube’a yükleyip bağlantısını yapıştırın.');
+  const kapak = await videoKapagi(v);
+  const uz = (dosya.name.match(/\.(mp4|webm)$/i) || [])[1];
+  let sonuc;
+  if (uz && dosya.size <= VIDEO_SINIR && /^video\/(mp4|webm)$/.test(dosya.type || 'video/' + uz.toLowerCase())) {
+    sonuc = { blob: dosya, uz: uz.toLowerCase() };
+  } else {
+    sonuc = await videoKucult(v, ilerleme);
+    if (sonuc.blob.size > VIDEO_SINIR * 1.15)
+      throw new Error('Video küçültüldükten sonra da çok büyük. YouTube’a yükleyip bağlantısını yapıştırın.');
+  }
+  URL.revokeObjectURL(v.src);
+  return { blob: sonuc.blob, uz: sonuc.uz, oran: oran, kapak: kapak };
+}
+
+async function blobYukle(blob) {
+  return (await gh('git/blobs', { method: 'POST',
+    body: JSON.stringify({ content: await base64le(blob), encoding: 'base64' }) })).sha;
+}
+
+function yeniVideo(tur, kaynak) {
+  return { kimlik: yeniVideoKimligi(), tur: tur, kaynak: kaynak, kapak: '', oran: 16 / 9,
+           baslik: { tr: '', en: '', fr: '' }, aciklama: { tr: '', en: '', fr: '' }, gizli: false };
+}
+
+const videoIlerleme = {};                  /* kimlik -> 0..1, küçültülürken */
+
+function videoBaglantiEkle(metin) {
+  const b = videoBaglanti(metin);
+  if (!b) { bildir('Bu bağlantı anlaşılamadı. YouTube ya da Vimeo’daki videonun adresini yapıştırın.', 6000); return false; }
+  T.site.videolar.unshift(yeniVideo(b.tur, b.kaynak));
+  degisti(); ciz();
+  bildir('Video eklendi. Başlığını yazın; siteye çıkması için Yayınla.', 5000);
+  return true;
+}
+
+async function videoDosyaEkle(dosya) {
+  if (!dosya) return;
+  if (!/^video\//.test(dosya.type || '') && !/\.(mp4|mov|m4v|webm|avi|mkv|3gp)$/i.test(dosya.name))
+    return bildir('Yalnızca video dosyası eklenebilir.');
+  const yeni = yeniVideo('dosya', '');
+  const is = 'video:' + yeni.kimlik;
+  yeni._yukleniyor = true;
+  T.site.videolar.unshift(yeni);
+  yukleniyor.add(is); videoIlerleme[yeni.kimlik] = 0;
+  cubukYaz(); ciz();
+  try {
+    const g = await videoHazirla(dosya, (o) => {
+      videoIlerleme[yeni.kimlik] = o;
+      const el = document.querySelector('[data-video="' + yeni.kimlik + '"] .ilerleme i');
+      if (el) el.style.width = Math.round(o * 100) + '%';
+      const y = document.querySelector('[data-video="' + yeni.kimlik + '"] .ilerleme-yazi');
+      if (y) y.textContent = 'Video hazırlanıyor… %' + Math.round(o * 100) + ' — bu sayfada kalın';
+    });
+    const ad = 'video-' + yeni.kimlik + '.' + g.uz;
+    const kapakAd = 'video-' + yeni.kimlik + '.' + (g.kapak.type === 'image/webp' ? 'webp' : 'jpg');
+    const [vs, ks] = await Promise.all([blobYukle(g.blob), blobYukle(g.kapak)]);
+    T.gorsel[VIDEO + ad] = vs;
+    T.gorsel[GORSEL + kapakAd] = ks;
+    yerel[ks] = URL.createObjectURL(g.kapak);
+    const v = T.site.videolar.find((x) => x.kimlik === yeni.kimlik);
+    if (v) {                                  /* yüklenirken silinmemişse */
+      v.kaynak = ad; v.kapak = kapakAd; v.oran = Math.round(g.oran * 10000) / 10000;
+      delete v._yukleniyor;
+    }
+    bildir('Video hazır. Başlığını yazın; siteye çıkması için Yayınla.', 5000);
+  } catch (e) {
+    T.site.videolar = T.site.videolar.filter((x) => x.kimlik !== yeni.kimlik);
+    onayla('Video eklenemedi', e.message, 'Tamam');
+  } finally {
+    yukleniyor.delete(is); delete videoIlerleme[yeni.kimlik];
+    degisti(); ciz();
+  }
+}
+
+function cizVideolar(m) {
+  m.append(bolumBasi('Videolar', 'Eklediğiniz videolar sitede “Videos” sayfasında, sırayla görünür. ' +
+    'Hiç video yoksa o sayfa menüde de çıkmaz.'));
+
+  const baglanti = h('input', { type: 'url', id: 'video-baglanti', placeholder: 'https://www.youtube.com/watch?v=…',
+    'aria-label': 'YouTube ya da Vimeo bağlantısı',
+    onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); if (videoBaglantiEkle(e.target.value)) e.target.value = ''; } } });
+  const dosyaSec = h('input', { type: 'file', accept: 'video/*', hidden: true, id: 'video-dosya',
+    onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; videoDosyaEkle(f); } });
+  m.append(kart('Video ekle', '', '',
+    h('div', { class: 'video-ekle' },
+      h('div', { class: 'alan' }, h('label', { for: 'video-baglanti', text: 'YouTube ya da Vimeo bağlantısı' }),
+        h('div', { class: 'video-sira' }, baglanti,
+          h('button', { class: 'dugme ana', type: 'button',
+            onclick: () => { if (videoBaglantiEkle(baglanti.value)) baglanti.value = ''; } }, 'Ekle'))),
+      h('div', { class: 'video-ya-da' }, 'ya da'),
+      h('div', {}, h('button', { class: 'dugme', type: 'button', onclick: () => dosyaSec.click() }, 'Bilgisayardan video seç'),
+        dosyaSec,
+        h('div', { class: 'ipucu' }, 'Büyük videolar otomatik küçültülür; videonun süresi kadar sürer. ' +
+          'Uzun videolar (' + VIDEO_EN_UZUN / 60 + ' dakikadan fazla) için YouTube bağlantısı kullanın.')))));
+
+  const l = T.site.videolar;
+  l.forEach((v, i) => {
+    const yuk = !!v._yukleniyor;
+    const kapak = videoKapakAdresi(v);
+    const tasi = (yon) => { const j = i + yon; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; degisti(); ciz(); };
+    const ad = v.baslik.tr || v.baslik.en || v.baslik.fr || 'Başlıksız video';
+    const tur = { youtube: 'YouTube', vimeo: 'Vimeo', dosya: 'Kendi dosyanız' }[v.tur];
+    const sag = h('div', { class: 'video-dugmeler' },
+      h('button', { class: 'dugme kucuk', type: 'button', title: 'Yukarı', 'aria-label': ad + ' — yukarı', disabled: i === 0 || yuk,
+        onclick: () => tasi(-1) }, '↑'),
+      h('button', { class: 'dugme kucuk', type: 'button', title: 'Aşağı', 'aria-label': ad + ' — aşağı', disabled: i === l.length - 1 || yuk,
+        onclick: () => tasi(1) }, '↓'),
+      h('button', { class: 'dugme kucuk tehlike', type: 'button', disabled: yuk,
+        onclick: async () => {
+          if (!await onayla('Bu video silinsin mi?', '“' + ad + '” siteden kalkar (Yayınla’ya basınca).', 'Sil', true)) return;
+          T.site.videolar = l.filter((x) => x !== v); degisti(); ciz();
+        } }, 'Sil'));
+    const on = h('div', { class: 'video-on', style: '--oran:' + (v.oran || 16 / 9) },
+      kapak ? h('img', { src: kapak, alt: '' }) : h('span', { text: tur }),
+      yuk ? h('div', { class: 'ilerleme-kat' },
+        h('div', { class: 'ilerleme' }, h('i', { style: 'width:' + Math.round((videoIlerleme[v.kimlik] || 0) * 100) + '%' })),
+        h('div', { class: 'ilerleme-yazi', text: 'Video hazırlanıyor… — bu sayfada kalın' })) : '');
+    m.append(h('section', { class: 'kart video-kart' + (v.gizli ? ' gizli-video' : ''), 'data-video': v.kimlik },
+      h('div', { class: 'kart-bas' }, h('div', {}, h('h2', { text: ad }), h('p', { class: 'alt', text: tur + (v.gizli ? ' · gizli' : '') })), sag),
+      h('div', { class: 'video-govde' }, on,
+        h('div', {},
+          dilAlani({ etiket: 'Başlık', nesne: v.baslik, oninput: () => {
+            const b = document.querySelector('[data-video="' + v.kimlik + '"] h2');
+            if (b) b.textContent = v.baslik.tr || v.baslik.en || v.baslik.fr || 'Başlıksız video';
+          } }),
+          dilAlani({ etiket: 'Açıklama', nesne: v.aciklama, cok: true, satir: 3 }),
+          anahtarDugmesi({ acik: !v.gizli, baslik: 'Sitede görünsün',
+            alt: v.gizli ? 'Şu an gizli: sitede görünmüyor.' : 'Kapatırsanız silinmez, yalnız siteden gizlenir.',
+            onclick: () => { v.gizli = !v.gizli; degisti(); ciz(); } })))));
+  });
+  if (!l.length) m.append(h('p', { class: 'ipucu', text: 'Henüz video yok.' }));
+}
+
 function cizAna(m) {
   m.append(bolumBasi('Ana sayfa', 'Sitenin açılış sayfasında büyük olarak duran eserler. Sırasıyla, alt alta görünürler; ilki aynı zamanda paylaşılan bağlantıların görseli olur.'));
   const secili = T.site.ana_sayfa.filter((s) => T.eser[s]);
@@ -2298,7 +2572,7 @@ function siradakiKayitAdi() {
 }
 
 async function kayitPenceresi() {
-  if (yukleniyor.size) return bildir('Fotoğraflar yükleniyor; bitince kaydedin.');
+  if (yukleniyor.size) return bildir('Yükleme sürüyor; bitince kaydedin.');
   if (kayitlar === null) { try { await kayitlariOku(); } catch (e) { kayitlar = []; } }
   $('#kayit-ad').value = siradakiKayitAdi();
   $('#kayit-sonuc').textContent = '';

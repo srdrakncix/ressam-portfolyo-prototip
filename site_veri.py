@@ -32,7 +32,7 @@ SERGI_TURLERI = ('kisisel', 'karma')
 YAZILAR = (
     # menü
     'nav_gallery', 'nav_recent', 'nav_about_grp', 'nav_studio', 'nav_bio',
-    'nav_exh', 'nav_coll', 'nav_pub', 'nav_press', 'nav_contact',
+    'nav_exh', 'nav_coll', 'nav_pub', 'nav_press', 'nav_contact', 'nav_video',
     # site geneli
     'site_sub', 'medium', 'meta_desc',
     # ana sayfadaki galeri kartı ve galeri sayfası
@@ -47,7 +47,18 @@ YAZILAR = (
     'lbl_year', 'lbl_medium', 'lbl_size', 'lbl_series',
     'gal_exit', 'gal_all', 'gal_close', 'gal_empty', 'coll_soon',
     'zoom_ipucu', 'zoom_ipucu_fare',
+    # videolar sayfası
+    'video_play', 'video_close',
 )
+
+# Video türleri ve kaynak biçimleri. Bozuk satır derlemeyi DURDURMUYOR,
+# atlanıyor: ressam yarım bir video ekledi diye site yayınlanamaz olmasın.
+VIDEO_TURLERI = {
+    'youtube': r'[A-Za-z0-9_-]{11}',
+    'vimeo':   r'[0-9]{3,12}',
+    'dosya':   r'[a-z0-9][a-z0-9-]{0,60}\.(mp4|webm)',
+}
+KAPAK = r'[a-z0-9][a-z0-9-]{0,60}\.(webp|jpg)'
 
 
 def _hata(m):
@@ -199,6 +210,28 @@ def oku(yol=DOSYA):
     # satır sona düşer.
     for liste in ('sergiler', 'yayinlar', 'basin'):
         s[liste].sort(key=lambda x: -_yil(x['yil']))
+
+    videolar = []
+    for i, x in enumerate(ham.get('videolar') or []):
+        x = x if isinstance(x, dict) else {}
+        tur, kaynak = x.get('tur'), str(x.get('kaynak') or '')
+        kimlik = str(x.get('kimlik') or '')
+        if (tur not in VIDEO_TURLERI or not re.fullmatch(VIDEO_TURLERI[tur], kaynak)
+                or not re.fullmatch(r'[a-z0-9-]{1,40}', kimlik)):
+            print('UYARI  site.json %d. video anlaşılmadı -- atlandı' % (i + 1))
+            continue
+        if x.get('gizli'):
+            continue
+        kapak = str(x.get('kapak') or '')
+        try:
+            oran = min(3.0, max(0.3, float(x.get('oran') or 16 / 9)))
+        except (TypeError, ValueError):
+            oran = 16 / 9
+        videolar.append({'kimlik': kimlik, 'tur': tur, 'kaynak': kaynak,
+                         'kapak': kapak if re.fullmatch(KAPAK, kapak) else '', 'oran': round(oran, 4),
+                         'baslik': _dilli(x.get('baslik'), 'video başlığı'),
+                         'aciklama': _dilli(x.get('aciklama'), 'video açıklaması')})
+    s['videolar'] = videolar
 
     yz = ham.get('yazilar') or {}
     s['yazilar'] = {d: {k: temizle(v) for k, v in (yz.get(d) or {}).items()

@@ -6,7 +6,7 @@ Kullanım:  python build.py <sablon.html> <cikti.html>
 Şablonda   /*__SITE_DATA__*/   token'ı bulunur; yerine `const SITE = {...}` yazılır.
 Base64 görseller asla şablonda durmaz — böylece tasarım dosyası okunabilir kalır.
 """
-import json, re, sys, io, os, base64
+import json, re, sys, io, os, base64, shutil
 import kenar
 from PIL import Image, ImageFilter
 import ceviri as T
@@ -49,6 +49,7 @@ SERIES_YEARS = {
 
 ESER_DIZIN = os.path.join(HERE, 'icerik', 'eserler')
 GORSEL_DIZIN = os.path.join(HERE, 'icerik', 'gorseller')
+VIDEO_DIZIN = os.path.join(HERE, 'icerik', 'videolar')
 TAM_EN, TAM_KALITE, LQIP_EN, LQIP_KALITE = 1686, 78, 20, 40
 
 # Duyarli boylar. Olculdu: tek boy (1080) her cihaza gidiyordu ve 390 px
@@ -313,6 +314,7 @@ def build_data():
         'statement':    tr['statement'],
         'series':       seriler,
         'works':        works,
+        'videos':       videolar(S),
         'i18n':         i18n,
         # render() bunlari sayfa verisine yazmadan once cekip aliyor.
         '_ana':         S['ana_sayfa'],
@@ -347,6 +349,26 @@ def build_data():
 SERGI_TR = {'kisisel': 'Kişisel sergi', 'karma': 'Karma sergi'}
 
 
+def videolar(S):
+    """Videolar sayfası (panel → Videolar). Dosyası olmayan video atlanıyor:
+    yarım bir yükleme siteyi yayınlanamaz hâle getirmesin. Kapak yoksa
+    YouTube'unki sayfada kullanılır; dosya videosunda ilk kare."""
+    out = []
+    for v in S['videolar']:
+        if v['tur'] == 'dosya':
+            if not os.path.exists(os.path.join(VIDEO_DIZIN, v['kaynak'])):
+                print('UYARI  video dosyası yok, atlandı -> icerik/videolar/' + v['kaynak'])
+                continue
+            src = 'assets/video/' + v['kaynak']
+        else:
+            src = v['kaynak']
+        kapak = ''
+        if v['kapak'] and os.path.exists(os.path.join(GORSEL_DIZIN, v['kapak'])):
+            kapak = 'assets/video/' + v['kapak']
+        out.append({'id': v['kimlik'], 'tur': v['tur'], 'src': src, 'poster': kapak, 'ratio': v['oran']})
+    return out
+
+
 def build_i18n(S, UI, works):
     """Her dil için sayfa metinleri. Kaynak icerik/site.json.
 
@@ -379,6 +401,9 @@ def build_i18n(S, UI, works):
                              for x in S['yayinlar']],
             'press':        [[x['yil'], x['baslik'], V.dilde(x['kunye'], lang)]
                              for x in S['basin']],
+            'videos':       {v['kimlik']: {'title': V.dilde(v['baslik'], lang),
+                                           'blurb': V.paragraflar(V.dilde(v['aciklama'], lang))}
+                             for v in S['videolar']},
         }
     return out
 
@@ -443,6 +468,17 @@ def write_assets(data, out_dir):
                     w['srcset'] = ', '.join(parcalar)
 
         w.pop('ortamSrc', None)
+
+    # Videolar ve kapakları: assets/video/ (dosyanın kendisi, yeniden
+    # kodlanmıyor -- panel yüklerken zaten küçültüyor).
+    vdir = os.path.join(adir, 'video')
+    for v in data.get('videos') or []:
+        for yol, kaynak_dizin in ((v['src'], VIDEO_DIZIN), (v['poster'], GORSEL_DIZIN)):
+            if yol.startswith('assets/video/'):
+                os.makedirs(vdir, exist_ok=True)
+                ad = yol[len('assets/video/'):]
+                shutil.copyfile(os.path.join(kaynak_dizin, ad), os.path.join(vdir, ad))
+                total += os.path.getsize(os.path.join(vdir, ad))
     return total
 
 
