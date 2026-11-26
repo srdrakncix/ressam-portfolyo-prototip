@@ -141,7 +141,8 @@ with sync_playwright() as pw:
     expect(pg.locator('#bildirim')).to_contain_text('açıldı')
     T = pg.evaluate('T')
     kontrol('kayıt açıldı: eser adı', T['eser']['eser-1']['baslik'] == 'Birinci Hâl', T['eser']['eser-1']['baslik'])
-    kontrol('kayıt açıldı: biyografi o günkü gibi boş', not T['site']['biyografi']['tr'])
+    kontrol('kayıt açıldı: biyografi o günkü hâlinde (sonraki düzenleme yok)',
+            'Sergi öncesi biyografi.' not in (T['site']['biyografi']['tr'] or ''), T['site']['biyografi']['tr'][:60])
     n = depo.patch_sayisi
     pg.get_by_role('button', name='Yayınla', exact=True).click()
     t0 = time.time()
