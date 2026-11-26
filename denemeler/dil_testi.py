@@ -120,12 +120,12 @@ with sync_playwright() as pw:
     menu = pg.evaluate("document.getElementById('menu') ? document.getElementById('menu').textContent : document.body.textContent")
     kontrol('menüde "Selected Works"', 'Selected Works' in menu, re.sub(r'\s+', ' ', menu)[:200])
     kontrol('menüde tek başına eski "Works" yok', not re.search(r'(?<!Selected )\bWorks\b', menu))
-    kontrol('menü İngilizce (Gallery)', 'Gallery' in menu)
+    kontrol('menü İngilizce (Legal notice)', 'Legal notice' in menu)
     onizleme_metni = pg.evaluate("document.body.innerText")
     oniz = pg.evaluate("['', '/son', '/seri/eserler'].map((r) => { const o = onizlemeIcin(r);"
                        " return [o.ust, o.ad, o.alt].join(' | '); })")
-    kontrol('menü önizlemesi İngilizce ("10 works · 1 series")',
-            not any(re.search(r'\d+ (eser|seri)', x) for x in oniz) and '10 works · 1 series' in ' '.join(oniz), oniz)
+    kontrol('menü önizlemesi İngilizce ("%d works · 1 series")' % N,
+            not any(re.search(r'\d+ (eser|seri)', x) for x in oniz) and '%d works · 1 series' % N in ' '.join(oniz), oniz)
     kontrol('ana sayfa kartında "All works" kalmadı', 'All works' not in onizleme_metni)
 
     pg.goto(A + 'onizleme/galeri/')
@@ -201,8 +201,9 @@ with sync_playwright() as pw:
     yeni = json.loads(depo.dosyalar()['icerik/site.json'])
     kontrol('yayınlayınca site.json ana_dil = fr', yeni.get('ana_dil') == 'fr', yeni.get('ana_dil'))
     def _sade(x):
-        # Panel eksik alanları boş olarak tamamlıyor (ör. sanatçının doğum yılı, Kasım 2026): değişiklik sayılmaz.
-        x = {k: v for k, v in x.items() if k != 'ana_dil'}
+        # Panel eksik alanları boş olarak tamamlıyor (ör. sanatçının doğum yılı, Kasım 2026)
+        # ve boş listeleri de yazıyor (ör. "videolar": []): değişiklik sayılmaz.
+        x = {k: v for k, v in x.items() if k != 'ana_dil' and v != []}
         x['sanatci'] = {k: v for k, v in (x.get('sanatci') or {}).items() if v != ''}
         return x
     kontrol('başka hiçbir şey değişmedi', _sade(yeni) == _sade(json.loads(ilk['icerik/site.json'])))

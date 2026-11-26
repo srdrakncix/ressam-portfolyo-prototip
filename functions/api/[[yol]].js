@@ -127,6 +127,9 @@ function izinli(yol, yontem) {
 /* Yazma isteklerinin İÇERİĞİ de denetleniyor: ağaçta her yol icerik/
    altında, dal güncellemesi zorla (force) değil. */
 function govdeIzinli(yol, govde) {
+  /* Blob gövdesi (fotoğraf/video, onlarca MB) ayrıştırılmıyor: denetlenecek
+     bir şey yok, bellek de iki katına çıkmasın. */
+  if (yol === 'git/blobs') return '';
   let g;
   try { g = JSON.parse(govde || '{}'); } catch (e) { return 'Gövde okunamadı.'; }
   if (yol === 'git/trees') {

@@ -220,6 +220,123 @@ html.acilis #panel .k-fig::after {
 .page h1 + h2 { margin-top: 0; }
 .page p { margin-bottom: 15px; }
 .page .formula { font-size: var(--t-h2); line-height: 1.5; margin-bottom: 24px; }
+
+/* ── videolar ────────────────────────────────────────────────────────────── */
+/* Videolar sayfası metin sütunundan geniş: video küçük bir kutuda kalmasın. */
+.page.genis { max-width: 980px; }
+.vids { display: grid; gap: clamp(48px, 7vw, 88px); margin-top: 8px; }
+.vid-kare {
+  position: relative; display: block; width: 100%; padding: 0; border: 0;
+  aspect-ratio: var(--oran, 16 / 9); overflow: hidden; cursor: pointer;
+  background: #151515; color: #fff;
+}
+.vid-kare img, .vid-kare video {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  transform: scale(1.001); filter: brightness(.9);
+  transition: transform 1.4s var(--ease), filter .6s var(--ease);
+}
+.vid-oynat {
+  position: absolute; left: 50%; top: 50%; width: 78px; height: 78px;
+  translate: -50% -50%; border-radius: 50%;
+  background: rgba(255, 255, 255, .93); box-shadow: 0 10px 34px rgba(0, 0, 0, .28);
+  display: grid; place-items: center;
+}
+.vid-oynat::before {
+  content: ""; margin-left: 6px;
+  border-left: 21px solid var(--ink); border-top: 13px solid transparent; border-bottom: 13px solid transparent;
+}
+@media (hover: hover) {
+  .vid-kare:hover img, .vid-kare:hover video { transform: scale(1.035); filter: brightness(1); }
+  .vid-kare:hover .vid-oynat { scale: 1.08; background: #fff; }
+}
+.vid-kare:focus-visible { outline-offset: 4px; }
+.vid-yazi { margin-top: 16px; max-width: 40em; }
+.vid-yazi .t { font-family: var(--serif); font-size: 22px; line-height: 1.2; color: var(--title); }
+.vid-yazi p { margin: 8px 0 0; font-size: var(--t-cap); line-height: 1.65; color: var(--muted); }
+
+/* Giriş: kare perde gibi aşağıdan açılır, görsel yerine oturur. Yalnız
+   kırpma ve yükselme -- son hâl varsayılan; animasyon çalışmasa da (arka
+   plan sekmesi) içerik görünür kalır, 2.5 sn sonra sınıf zaten kalkıyor. */
+.vid .vid-kare {
+  transition: clip-path 1.25s var(--ease) var(--gecikme, 0ms), translate 1.25s var(--ease) var(--gecikme, 0ms);
+}
+.vid .vid-kare img, .vid .vid-kare video {
+  transition: transform 1.6s var(--ease) var(--gecikme, 0ms), filter .6s var(--ease);
+}
+.vid .vid-oynat {
+  transition: scale .7s var(--ease) calc(var(--gecikme, 0ms) + 650ms),
+              opacity .5s calc(var(--gecikme, 0ms) + 650ms), background .3s;
+}
+.vid .vid-yazi {
+  transition: translate .9s var(--ease) calc(var(--gecikme, 0ms) + 350ms),
+              opacity .9s calc(var(--gecikme, 0ms) + 350ms);
+}
+.vid.bekliyor .vid-kare { clip-path: inset(0 0 100% 0); translate: 0 34px; }
+.vid.bekliyor .vid-kare img, .vid.bekliyor .vid-kare video { transform: scale(1.12); }
+.vid.bekliyor .vid-oynat { scale: .4; opacity: 0; }
+.vid.bekliyor .vid-yazi { translate: 0 14px; opacity: .001; }
+
+/* Fotoğraflar: kendi oranında, iki sütunlu akış; kırpma yok. */
+.fotolar { columns: 2 300px; column-gap: clamp(18px, 3vw, 34px); margin-top: 8px; }
+.foto { break-inside: avoid; margin: 0 0 clamp(18px, 3vw, 34px); }
+.foto-kare {
+  display: block; width: 100%; padding: 0; border: 0; cursor: zoom-in;
+  aspect-ratio: var(--oran, 1); background: #e9e5dd; overflow: hidden;
+  transition: clip-path 1.2s var(--ease) var(--gecikme, 0ms), translate 1.2s var(--ease) var(--gecikme, 0ms);
+}
+.foto-kare img { width: 100%; height: 100%; display: block; filter: brightness(.97); transition: filter .5s var(--ease); }
+@media (hover: hover) { .foto-kare:hover img { filter: brightness(1.04); } }
+.foto-kare:focus-visible { outline-offset: 4px; }
+.foto-yazi { margin: 10px 0 0; font-size: var(--t-cap); line-height: 1.6; color: var(--muted);
+  transition: opacity .8s calc(var(--gecikme, 0ms) + 300ms); }
+.foto.bekliyor .foto-kare { clip-path: inset(0 0 100% 0); translate: 0 30px; }
+.foto.bekliyor .foto-yazi { opacity: .001; }
+.vkutu-ok {
+  position: absolute; top: 50%; translate: 0 -50%; z-index: 2; width: 52px; height: 52px; border-radius: 50%;
+  border: 0; cursor: pointer; background: rgba(255, 255, 255, .12); color: #fff; font: 300 28px/1 var(--sans);
+  opacity: 0; transition: opacity .4s .3s, background .2s;
+}
+.vkutu-ok.geri { left: clamp(8px, 2vw, 24px); }
+.vkutu-ok.ileri { right: clamp(8px, 2vw, 24px); }
+.vkutu.acik .vkutu-ok { opacity: 1; }
+.vkutu-ok:hover { background: rgba(255, 255, 255, .24); }
+.vkutu-kare.foto-buyuk { background: #111; }
+.vkutu-kare.foto-buyuk img { object-fit: contain; }
+@media (prefers-reduced-motion: reduce) {
+  .foto.bekliyor .foto-kare { clip-path: none; translate: none; }
+  .foto.bekliyor .foto-yazi { opacity: 1; }
+}
+
+/* Oynatıcı katmanı: kare tıklanan yerden büyüyerek ortaya gelir. */
+.vkutu { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; }
+.vkutu-perde { position: absolute; inset: 0; background: rgba(12, 11, 10, .93); opacity: 0; transition: opacity .5s var(--ease); }
+.vkutu.acik .vkutu-perde { opacity: 1; }
+.vkutu-kare {
+  position: relative; margin: 0; background: #000; overflow: hidden;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .5); transform-origin: 0 0;
+}
+.vkutu-kare img, .vkutu-kare iframe, .vkutu-kare video {
+  position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; object-fit: cover;
+}
+.vkutu-kare video.oynatici { object-fit: contain; background: #000; }
+.vkutu-kapat {
+  position: absolute; top: clamp(10px, 2vw, 22px); right: clamp(10px, 2vw, 22px); z-index: 2;
+  width: 46px; height: 46px; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(255, 255, 255, .12); color: #fff; font: 300 30px/1 var(--sans);
+  opacity: 0; transition: opacity .4s .3s, background .2s;
+}
+.vkutu.acik .vkutu-kapat { opacity: 1; }
+.vkutu-kapat:hover { background: rgba(255, 255, 255, .24); }
+.vkutu-ad {
+  position: absolute; left: 0; right: 0; bottom: clamp(10px, 2.4vh, 26px); text-align: center;
+  color: rgba(255, 255, 255, .82); font: 400 19px/1.3 var(--serif); padding: 0 70px;
+  opacity: 0; transition: opacity .5s .45s;
+}
+.vkutu.acik .vkutu-ad { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .vid.bekliyor .vid-kare, .vid.bekliyor .vid-yazi { clip-path: none; translate: none; opacity: 1; }
+  .vid.bekliyor .vid-oynat { scale: 1; opacity: 1; }
+}
 .lede { max-width: 34em; margin-bottom: 38px; }
 .lede h1 { margin-bottom: 9px; }
 .lede .yr { font-size: var(--t-micro); color: var(--soft); margin-bottom: 11px; }
@@ -667,6 +784,296 @@ const viewYasal = () => textPage('iletisim', t('nav_legal'), (p) => {
   p.appendChild(K.el('h2', null, t('legal_privacy')));
   p.appendChild(K.el('p', null, t('legal_privacy_body')));
 });
+/* ── videolar ────────────────────────────────────────────────────────────── */
+/* Ressam panelden ekliyor (YouTube / Vimeo bağlantısı ya da kendi dosyası).
+   Kareler perde gibi açılarak gelir; tıklanınca kare olduğu yerden büyüyüp
+   ekranın ortasına oturur, sonra video başlar. YouTube/Vimeo oynatıcısı
+   tıklanana kadar YÜKLENMİYOR (sayfa hafif kalır, çerez yok). */
+const videoAd = (v) => ((L().videos || {})[v.id] || {}).title || '';
+/* Kapak derlemede sitenin içine konuyor (YouTube'unki dahil): sayfa açılınca dışarıya istek yok. */
+const videoKapak = (v) => v.poster || '';
+
+function videoKareIci(v, kutu) {
+  const kapak = videoKapak(v);
+  if (kapak) {
+    const i = K.el('img'); i.src = kapak; i.alt = ''; i.decoding = 'async';
+    i.onerror = () => i.remove();            /* kapak inmezse koyu zemin kalsın, kırık resim değil */
+    kutu.appendChild(i);
+  } else if (v.tur === 'dosya') {
+    /* Kapak yoksa videonun kendi ilk karesi. */
+    const m = K.el('video'); m.src = v.src + '#t=0.5'; m.muted = true; m.preload = 'metadata';
+    m.setAttribute('playsinline', ''); m.setAttribute('aria-hidden', 'true');
+    kutu.appendChild(m);
+  }
+}
+
+function videoOynatici(v) {
+  if (v.tur === 'dosya') {
+    const m = K.el('video');
+    m.src = v.src; m.controls = true; m.autoplay = true; m.preload = 'auto';
+    m.setAttribute('playsinline', '');
+    if (videoKapak(v)) m.poster = videoKapak(v);
+    return m;
+  }
+  const f = K.el('iframe');
+  f.src = v.tur === 'youtube'
+    ? 'https://www.youtube-nocookie.com/embed/' + v.src + '?autoplay=1&rel=0&playsinline=1'
+    : 'https://player.vimeo.com/video/' + v.src + '?autoplay=1&dnt=1';
+  f.title = videoAd(v) || t('nav_video');
+  f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  f.setAttribute('allowfullscreen', '');
+  return f;
+}
+
+/* Kare a'dan b'ye: FLIP için dönüşüm. */
+const flip = (a, b) => 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px) scale(' +
+  (a.width / b.width) + ',' + (a.height / b.height) + ')';
+
+let vkutuKapat = null;
+function videoAc(v, kaynakKare) {
+  if (vkutuKapat) vkutuKapat(true);
+  const az = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const kutu = K.el('div', 'vkutu');
+  kutu.setAttribute('role', 'dialog');
+  kutu.setAttribute('aria-modal', 'true');
+  kutu.setAttribute('aria-label', videoAd(v) || t('nav_video'));
+  const perde = K.el('div', 'vkutu-perde');
+  const kare = K.el('figure', 'vkutu-kare');
+  const kapat = K.el('button', 'vkutu-kapat', '×');
+  kapat.type = 'button';
+  kapat.setAttribute('aria-label', t('video_close'));
+  const ad = K.el('div', 'vkutu-ad');
+  ad.textContent = videoAd(v);
+  videoKareIci(v, kare);
+  kutu.append(perde, kare, kapat, ad);
+  document.body.appendChild(kutu);
+
+  /* Son boyut: oranı koruyarak ekranın %92 x %80'ine sığ. */
+  const oran = v.ratio || 16 / 9;
+  const en = Math.min(innerWidth * 0.92, innerHeight * 0.8 * oran);
+  kare.style.width = en + 'px';
+  kare.style.height = en / oran + 'px';
+
+  /* FLIP: büyük kare, tıklanan küçük karenin yerinden başlar. */
+  if (!az) {
+    kare.style.transform = flip(kaynakKare.getBoundingClientRect(), kare.getBoundingClientRect());
+    kare.getBoundingClientRect();
+    kare.style.transition = 'transform .75s var(--ease)';
+  }
+  document.documentElement.style.overflow = 'hidden';
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    kutu.classList.add('acik');
+    kare.style.transform = '';
+  }));
+
+  let basladi = false;
+  const baslat = () => {
+    if (basladi || !kutu.isConnected) return;
+    basladi = true;
+    const o = videoOynatici(v);
+    o.classList.add('oynatici');
+    kare.appendChild(o);
+    if (o.tagName === 'VIDEO') {
+      const p = o.play();
+      if (p && p.catch) p.catch(() => {});
+    }
+  };
+  if (az) baslat();
+  else {
+    kare.addEventListener('transitionend', baslat, { once: true });
+    setTimeout(baslat, 950);
+  }
+
+  const birak = K.trap(kutu);
+  const tus = (e) => { if (e.key === 'Escape') { e.preventDefault(); vkutuKapat(); } };
+  document.addEventListener('keydown', tus);
+  vkutuKapat = (hemen) => {
+    vkutuKapat = null;
+    document.removeEventListener('keydown', tus);
+    const o = kare.querySelector('.oynatici');
+    if (o) o.remove();                       /* ses hemen kesilsin */
+    kutu.classList.remove('acik');
+    document.documentElement.style.overflow = '';
+    const sil = () => { kutu.remove(); birak(); };
+    if (hemen || az || !kaynakKare.isConnected) return sil();
+    kare.style.transition = 'transform .55s var(--ease)';
+    kare.style.transform = flip(kaynakKare.getBoundingClientRect(), kare.getBoundingClientRect());
+    setTimeout(sil, 560);
+  };
+  kapat.addEventListener('click', () => vkutuKapat());
+  perde.addEventListener('click', () => vkutuKapat());
+  kapat.focus({ preventScroll: true });
+}
+
+/* ── fotoğraflar ────────────────────────────────────────────────────────
+   Ressam panelden ekliyor. Izgarada kendi oranında; tıklanınca kare olduğu
+   yerden büyüyüp ortaya oturur (videolarla aynı hareket), oklar ve klavye
+   ile öncekine/sonrakine geçilir. Esc / × / arka plan kapatır. */
+const fotoYazi = (f) => ((L().photos || {})[f.id] || []);
+
+function fotoAc(i, kaynakKare) {
+  if (vkutuKapat) vkutuKapat(true);
+  const liste = SITE.photos || [];
+  const az = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const kutu = K.el('div', 'vkutu');
+  kutu.setAttribute('role', 'dialog');
+  kutu.setAttribute('aria-modal', 'true');
+  const perde = K.el('div', 'vkutu-perde');
+  const kare = K.el('figure', 'vkutu-kare foto-buyuk');
+  const img = K.el('img');
+  img.alt = '';
+  kare.appendChild(img);
+  const kapat = K.el('button', 'vkutu-kapat', '×');
+  kapat.type = 'button';
+  kapat.setAttribute('aria-label', t('video_close'));
+  const geri = K.el('button', 'vkutu-ok geri', '‹');
+  const ileri = K.el('button', 'vkutu-ok ileri', '›');
+  geri.type = ileri.type = 'button';
+  geri.setAttribute('aria-label', t('photo_prev'));
+  ileri.setAttribute('aria-label', t('photo_next'));
+  const ad = K.el('div', 'vkutu-ad');
+  kutu.append(perde, kare, kapat, ad);
+  if (liste.length > 1) kutu.append(geri, ileri);
+  document.body.appendChild(kutu);
+
+  const boyutla = (f) => {
+    const oran = f.ratio || 1;
+    const en = Math.min(innerWidth * 0.86, innerHeight * 0.8 * oran);
+    kare.style.width = en + 'px';
+    kare.style.height = en / oran + 'px';
+  };
+  const goster = (j) => {
+    i = (j + liste.length) % liste.length;
+    const f = liste[i];
+    boyutla(f);
+    img.src = f.thumb;                       /* hemen görünsün, büyüğü arkadan */
+    const b = new Image();
+    b.onload = () => { if (liste[i] === f) img.src = f.src; };
+    b.src = f.src;
+    const y = fotoYazi(f);
+    ad.textContent = y[0] || '';
+    img.alt = y[0] || t('nav_photos');
+    kutu.setAttribute('aria-label', y[0] || t('nav_photos'));
+  };
+  goster(i);
+
+  if (!az) {
+    kare.style.transform = flip(kaynakKare.getBoundingClientRect(), kare.getBoundingClientRect());
+    kare.getBoundingClientRect();
+    kare.style.transition = 'transform .7s var(--ease)';
+  }
+  document.documentElement.style.overflow = 'hidden';
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    kutu.classList.add('acik');
+    kare.style.transform = '';
+  }));
+
+  const birak = K.trap(kutu);
+  const tus = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); vkutuKapat(); }
+    else if (e.key === 'ArrowLeft' && liste.length > 1) goster(i - 1);
+    else if (e.key === 'ArrowRight' && liste.length > 1) goster(i + 1);
+  };
+  document.addEventListener('keydown', tus);
+  /* Kapanış: o an gösterilen fotoğrafın ızgaradaki karesine döner. */
+  vkutuKapat = (hemen) => {
+    vkutuKapat = null;
+    document.removeEventListener('keydown', tus);
+    kutu.classList.remove('acik');
+    document.documentElement.style.overflow = '';
+    const sil = () => { kutu.remove(); birak(); };
+    const hedef = document.querySelector('.foto-kare[data-i="' + i + '"]') || kaynakKare;
+    if (hemen || az || !hedef.isConnected) return sil();
+    kare.style.transition = 'transform .5s var(--ease)';
+    kare.style.transform = flip(hedef.getBoundingClientRect(), kare.getBoundingClientRect());
+    setTimeout(sil, 520);
+  };
+  kapat.addEventListener('click', () => vkutuKapat());
+  perde.addEventListener('click', () => vkutuKapat());
+  geri.addEventListener('click', () => goster(i - 1));
+  ileri.addEventListener('click', () => goster(i + 1));
+  kapat.focus({ preventScroll: true });
+}
+
+const viewFotograflar = () => {
+  if (vkutuKapat) vkutuKapat(true);
+  textPage('video', t('nav_photos'), (p) => {
+    p.classList.add('genis');
+    const liste = K.el('div', 'fotolar');
+    (SITE.photos || []).forEach((f, i) => {
+      const y = fotoYazi(f);
+      const b = K.el('figure', 'foto bekliyor');
+      b.style.setProperty('--gecikme', Math.min(i % 6, 5) * 110 + 'ms');
+      const kare = K.el('button', 'foto-kare');
+      kare.type = 'button';
+      kare.dataset.i = i;
+      kare.style.setProperty('--oran', String(f.ratio || 1));
+      kare.setAttribute('aria-label', t('photo_open') + (y[0] ? ': ' + y[0] : ''));
+      const im = K.el('img');
+      im.src = f.thumb; im.alt = y[0] || ''; im.loading = i < 4 ? 'eager' : 'lazy'; im.decoding = 'async';
+      if (f.px) { im.width = f.px[0]; im.height = f.px[1]; }
+      kare.appendChild(im);
+      kare.addEventListener('click', () => fotoAc(i, kare));
+      b.appendChild(kare);
+      if (y.length) {
+        const c = K.el('figcaption', 'foto-yazi');
+        c.textContent = y.join(' ');
+        b.appendChild(c);
+      }
+      liste.appendChild(b);
+    });
+    p.appendChild(liste);
+    const ac = (e) => e.classList.remove('bekliyor');
+    const kartlar = [...liste.children];
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((ler) => ler.forEach((x) => {
+        if (x.isIntersecting) { ac(x.target); io.unobserve(x.target); }
+      }), { threshold: 0.12 });
+      requestAnimationFrame(() => requestAnimationFrame(() => kartlar.forEach((k) => io.observe(k))));
+    } else kartlar.forEach(ac);
+    setTimeout(() => kartlar.forEach(ac), 2500);
+  });
+};
+
+const viewVideo = () => {
+  if (vkutuKapat) vkutuKapat(true);
+  textPage('video', t('nav_video'), (p) => {
+    p.classList.add('genis');
+    const liste = K.el('div', 'vids');
+    (SITE.videos || []).forEach((v, i) => {
+      const vt = (L().videos || {})[v.id] || {};
+      const b = K.el('article', 'vid bekliyor');
+      b.style.setProperty('--gecikme', Math.min(i, 4) * 140 + 'ms');
+      const kare = K.el('button', 'vid-kare');
+      kare.type = 'button';
+      kare.style.setProperty('--oran', String(v.ratio || 16 / 9));
+      kare.setAttribute('aria-label', t('video_play') + (vt.title ? ': ' + vt.title : ''));
+      videoKareIci(v, kare);
+      kare.appendChild(K.el('span', 'vid-oynat'));
+      kare.addEventListener('click', () => videoAc(v, kare));
+      b.appendChild(kare);
+      if (vt.title || (vt.blurb || []).length) {
+        const y = K.el('div', 'vid-yazi');
+        if (vt.title) { const d = K.el('div', 't'); d.textContent = vt.title; y.appendChild(d); }
+        (vt.blurb || []).forEach((x) => { const q = K.el('p'); q.textContent = x; y.appendChild(q); });
+        b.appendChild(y);
+      }
+      liste.appendChild(b);
+    });
+    p.appendChild(liste);
+    /* Ekrana girince açılır; hiçbir kare animasyona bağlı gizli kalmasın
+       diye (arka plan sekmesi) en geç 2.5 sn sonra hepsi açılıyor. */
+    const ac = (e) => e.classList.remove('bekliyor');
+    const kartlar = [...liste.children];
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((ler) => ler.forEach((x) => {
+        if (x.isIntersecting) { ac(x.target); io.unobserve(x.target); }
+      }), { threshold: 0.18 });
+      requestAnimationFrame(() => requestAnimationFrame(() => kartlar.forEach((k) => io.observe(k))));
+    } else kartlar.forEach(ac);
+    setTimeout(() => kartlar.forEach(ac), 2500);
+  });
+};
 
 /* Icerigi olmayan sanatci sayfasi cizilmiyor: eski bir baglantiyla
    gelen ziyaretci bos sayfa yerine ana sayfaya duser, adres de ona
@@ -709,5 +1116,7 @@ K.Router
   .on(/^\/basin$/,      icerikliyse('/basin',      viewBasin))
   .on(/^\/iletisim$/,   icerikliyse('/iletisim',   viewIletisim))
   .on(/^\/yasal$/,      viewYasal)
+  .on(/^\/video$/,      icerikliyse('/video',      viewVideo))
+  .on(/^\/fotograflar$/, icerikliyse('/fotograflar', viewFotograflar))
   .start();
 </script>

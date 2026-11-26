@@ -136,7 +136,8 @@ with sync_playwright() as pw:
         hs = []
         pg.on('pageerror', lambda e: hs.append(str(e)))
         pg.goto(ADRES)
-        expect(pg.locator('.eser-kart')).to_have_count(10)
+        expect(pg.locator('.eser-kart')).to_have_count(
+            len([f for f in os.listdir(os.path.join(KOK, 'icerik', 'eserler')) if f.endswith('.json')]))
         return ctx, pg, hs
 
     # 1) Ressamın gerçek kaydı: açınca hiçbir şey değişmemeli.
@@ -174,8 +175,9 @@ with sync_playwright() as pw:
     kontrol('yayından sonra: biyografi ve eser adı yayında',
             yeni['biyografi']['tr'] == 'Paris’te yaşıyor.' and
             json.loads(depo.dosyalar()['icerik/eserler/eser-1.json'])['baslik'] == 'Kıyı')
-    kontrol('yayından sonra: 10 eser yerinde',
-            len([p for p in depo.dosyalar() if p.startswith('icerik/eserler/')]) == 10)
+    _n = len([f for f in os.listdir(os.path.join(KOK, 'icerik', 'eserler')) if f.endswith('.json')])
+    kontrol('yayından sonra: %d eser yerinde' % _n,
+            len([p for p in depo.dosyalar() if p.startswith('icerik/eserler/')]) == _n)
     kontrol('panelde hata yok (kayıtlar)', not hs, hs[:2])
     ctx.close()
     # Depoyu bugünkü hâle geri al (sonraki senaryolar için).

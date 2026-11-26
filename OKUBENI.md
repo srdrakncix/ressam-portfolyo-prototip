@@ -65,6 +65,27 @@ diline bakılmaz.
 commit'inin ebeveyni) göre değişiklik olarak açılır; o günden beri sitede
 yapılanlar geri gitmez. Tam geri dönüş için Ayarlar → Geçmiş.
 
+**Videolar** (panel → Videolar; site.json `videolar`, dosyalar `icerik/videolar/`,
+kapaklar `icerik/gorseller/video-*.webp`): YouTube/Vimeo bağlantısı ya da kendi
+dosyası. 18 MB'tan büyük dosyayı panel TARAYICIDA küçültür (1280 px, ~2 Mbit/sn
+MP4, ses dahil; videonun süresi kadar sürer, en fazla 8 dk). Sitede "Videos"
+sayfası yalnız görünen video varsa menüde; kareler perdeyle açılır, tıklanınca
+yerinden büyüyüp oynar; YouTube oynatıcısı tıklanana kadar yüklenmez
+(youtube-nocookie). Deneme: `denemeler/video_testi.py` (ffmpeg gerekir).
+YouTube kapağı derlemede indirilip `assets/video/yt-*.jpg` olarak sitenin içine
+konur (`.yt-kapak/` önbelleği): sayfa açılınca dışarıya istek yok.
+
+**Fotoğraflar** (26 Kasım 2026; panel → Fotoğraflar; site.json `fotograflar`,
+dosyalar `icerik/gorseller/foto-*.webp`): eser olmayan fotoğraflar (atölye,
+sergi, eskiz defteri). Panel en çok 2400 px'e küçültür, kenar KIRPMAZ. Sitede
+"Photos" sayfası: kendi oranında iki sütun, perdeyle açılış, büyük görünüm
+(oklar, Esc). Deneme: `denemeler/foto_testi.py`.
+
+**Menü ressamın sırasıyla** (26 Kasım 2026, el yazısı liste): Biography,
+Selected Works (= galeri), Notes (= atölye notu), Photos, Videos, Contact;
+içi boş olan görünmez; sonda küçük "Legal notice". Sergiler/koleksiyon/
+yayın/basın ve "Son resimler"/seri satırları menüden kalktı (sayfaları duruyor).
+
 **Kapıcı dal oynatmadan önce commit'i GitHub'dan okur:** tek ebeveyn, main için
 ebeveyn = şu anki main, kök ağaçta `icerik` dışı her şey ebeveynle aynı.
 

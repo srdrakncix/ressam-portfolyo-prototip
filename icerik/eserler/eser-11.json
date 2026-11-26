@@ -1,0 +1,27 @@
+{
+  "slug": "eser-11",
+  "sira": 11,
+  "baslik": "Adsız",
+  "gloss": {
+    "en": "Untitled",
+    "fr": "Sans titre"
+  },
+  "seri": "eserler",
+  "yil": null,
+  "durum": "",
+  "olcu": {
+    "yukseklik_cm": 33,
+    "genislik_cm": 65
+  },
+  "koleksiyon": {
+    "ad": "",
+    "yil": null
+  },
+  "gorsel": "eser-11.webp",
+  "not": {
+    "tr": "",
+    "en": "",
+    "fr": ""
+  },
+  "kaynak_kredisi": ""
+}

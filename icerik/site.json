@@ -51,10 +51,10 @@
   "basin": [],
   "yazilar": {
     "tr": {
-      "nav_gallery": "Galeri",
+      "nav_gallery": "Seçilmiş Eserler",
       "nav_recent": "Son Resimler",
       "nav_about_grp": "Sanatçı",
-      "nav_studio": "Atölye Notu",
+      "nav_studio": "Notlar",
       "nav_bio": "Biyografi",
       "nav_exh": "Sergiler",
       "nav_coll": "Koleksiyonlar",
@@ -76,10 +76,10 @@
       "avail_gone": "Ayrıldı"
     },
     "en": {
-      "nav_gallery": "Gallery",
+      "nav_gallery": "Selected Works",
       "nav_recent": "Recent Paintings",
       "nav_about_grp": "The artist",
-      "nav_studio": "Studio Note",
+      "nav_studio": "Notes",
       "nav_bio": "Biography",
       "nav_exh": "Exhibitions",
       "nav_coll": "Collections",
@@ -101,10 +101,10 @@
       "avail_gone": "No longer available"
     },
     "fr": {
-      "nav_gallery": "Galerie",
+      "nav_gallery": "Œuvres choisies",
       "nav_recent": "Peintures récentes",
       "nav_about_grp": "L’artiste",
-      "nav_studio": "Note d’atelier",
+      "nav_studio": "Notes",
       "nav_bio": "Biographie",
       "nav_exh": "Expositions",
       "nav_coll": "Collections",

@@ -6,9 +6,9 @@ Kullanım:  python build.py <sablon.html> <cikti.html>
 Şablonda   /*__SITE_DATA__*/   token'ı bulunur; yerine `const SITE = {...}` yazılır.
 Base64 görseller asla şablonda durmaz — böylece tasarım dosyası okunabilir kalır.
 """
-import json, re, sys, io, os, base64
+import json, re, sys, io, os, base64, shutil
 import kenar
-from PIL import Image, ImageFilter
+from PIL import Image, ImageFilter, ImageOps
 import ceviri as T
 import site_veri as V
 
@@ -49,6 +49,7 @@ SERIES_YEARS = {
 
 ESER_DIZIN = os.path.join(HERE, 'icerik', 'eserler')
 GORSEL_DIZIN = os.path.join(HERE, 'icerik', 'gorseller')
+VIDEO_DIZIN = os.path.join(HERE, 'icerik', 'videolar')
 TAM_EN, TAM_KALITE, LQIP_EN, LQIP_KALITE = 1686, 78, 20, 40
 
 # Duyarli boylar. Olculdu: tek boy (1080) her cihaza gidiyordu ve 390 px
@@ -318,6 +319,8 @@ def build_data():
         'statement':    tr['statement'],
         'series':       seriler,
         'works':        works,
+        'videos':       videolar(S),
+        'photos':       fotograflar(S),
         'i18n':         i18n,
         # render() bunlari sayfa verisine yazmadan once cekip aliyor.
         '_ana':         S['ana_sayfa'],
@@ -351,6 +354,69 @@ def build_data():
 # satirin basindan okuyor (mekan.html viewSergiler); yabanci dillerde
 # ceviri.DESCRIPTORS karsiligi yaziliyor.
 SERGI_TR = {'kisisel': 'Kişisel sergi', 'karma': 'Karma sergi'}
+
+
+YT_ONBELLEK = os.path.join(HERE, '.yt-kapak')
+
+
+def _yt_kapak(kimlik, hedef):
+    if os.path.exists(hedef) and os.path.getsize(hedef) > 1000:
+        return True
+    import urllib.request
+    os.makedirs(os.path.dirname(hedef), exist_ok=True)
+    for boy in ('maxresdefault', 'hqdefault'):
+        try:
+            with urllib.request.urlopen('https://i.ytimg.com/vi/%s/%s.jpg' % (kimlik, boy), timeout=15) as r:
+                veri = r.read()
+            if len(veri) > 1000:
+                io.open(hedef, 'wb').write(veri)
+                return True
+        except Exception:
+            pass
+    print('UYARI  YouTube kapağı indirilemedi -> ' + kimlik)
+    return False
+
+
+def fotograflar(S):
+    """Fotoğraflar sayfası (panel → Fotoğraflar). Dosyası olmayan atlanıyor.
+    Fotoğraf KIRPILMIYOR: kendi oranında, ızgarada ve büyük görünümde."""
+    out = []
+    for f in S['fotograflar']:
+        if not os.path.exists(os.path.join(GORSEL_DIZIN, f['dosya'])):
+            print('UYARI  fotoğraf dosyası yok, atlandı -> icerik/gorseller/' + f['dosya'])
+            continue
+        temel = os.path.splitext(f['dosya'])[0]
+        out.append({'id': f['kimlik'], 'src': 'assets/foto/' + temel + '.webp',
+                    'thumb': 'assets/foto/' + temel + '-900.webp', 'ratio': f['oran'], '_dosya': f['dosya']})
+    return out
+
+
+def videolar(S):
+    """Videolar sayfası (panel → Videolar). Dosyası olmayan video atlanıyor:
+    yarım bir yükleme siteyi yayınlanamaz hâle getirmesin. Kapak yoksa
+    YouTube'unki sayfada kullanılır; dosya videosunda ilk kare."""
+    out = []
+    for v in S['videolar']:
+        if v['tur'] == 'dosya':
+            if not os.path.exists(os.path.join(VIDEO_DIZIN, v['kaynak'])):
+                print('UYARI  video dosyası yok, atlandı -> icerik/videolar/' + v['kaynak'])
+                continue
+            src = 'assets/video/' + v['kaynak']
+        else:
+            src = v['kaynak']
+        kapak = ''
+        if v['kapak'] and os.path.exists(os.path.join(GORSEL_DIZIN, v['kapak'])):
+            kapak = 'assets/video/' + v['kapak']
+        elif v['tur'] == 'youtube':
+            # YouTube'un kapak resmi DERLEMEDE indirilip sitenin içine konuyor:
+            # ziyaretçinin tarayıcısı YouTube'a, oynat'a basana kadar hiç
+            # gitmiyor (gizlilik notu: "hiçbir şey dışarıdan yüklenmez").
+            # İnmezse kapak yok, kare koyu zeminde kalır.
+            ad = 'yt-' + v['kaynak'] + '.jpg'
+            if _yt_kapak(v['kaynak'], os.path.join(YT_ONBELLEK, ad)):
+                kapak = 'assets/video/' + ad
+        out.append({'id': v['kimlik'], 'tur': v['tur'], 'src': src, 'poster': kapak, 'ratio': v['oran']})
+    return out
 
 
 def build_i18n(S, UI, works):
@@ -387,6 +453,11 @@ def build_i18n(S, UI, works):
                              for x in S['yayinlar']],
             'press':        [[x['yil'], x['baslik'], V.dilde(x['kunye'], lang)]
                              for x in S['basin']],
+            'photos':       {f['kimlik']: V.paragraflar(V.dilde(f['aciklama'], lang))
+                             for f in S['fotograflar']},
+            'videos':       {v['kimlik']: {'title': V.dilde(v['baslik'], lang),
+                                           'blurb': V.paragraflar(V.dilde(v['aciklama'], lang))}
+                             for v in S['videolar']},
         }
     return out
 
@@ -451,6 +522,36 @@ def write_assets(data, out_dir):
                     w['srcset'] = ', '.join(parcalar)
 
         w.pop('ortamSrc', None)
+
+    # Fotoğraflar: assets/foto/<ad>.webp (en çok 2400 px) + <ad>-900.webp
+    # (ızgara). Oran korunuyor; kırpma yok.
+    fdir = os.path.join(adir, 'foto')
+    for f in data.get('photos') or []:
+        os.makedirs(fdir, exist_ok=True)
+        im = Image.open(os.path.join(GORSEL_DIZIN, f.pop('_dosya')))
+        im = ImageOps.exif_transpose(im).convert('RGB')
+        f['px'] = [im.width, im.height]
+        for yol, en in ((f['src'], 2400), (f['thumb'], 900)):
+            k = min(1.0, en / max(im.width, im.height))
+            kucuk = im if k >= 1 else im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+            hedef = os.path.join(adir, yol[len('assets/'):])
+            kucuk.save(hedef, 'WEBP', quality=88, method=6)
+            total += os.path.getsize(hedef)
+    for f in data.get('photos') or []:
+        f.pop('_dosya', None)
+
+    # Videolar ve kapakları: assets/video/ (dosyanın kendisi, yeniden
+    # kodlanmıyor -- panel yüklerken zaten küçültüyor).
+    vdir = os.path.join(adir, 'video')
+    for v in data.get('videos') or []:
+        for yol, kaynak_dizin in ((v['src'], VIDEO_DIZIN), (v['poster'], GORSEL_DIZIN)):
+            if yol.startswith('assets/video/'):
+                os.makedirs(vdir, exist_ok=True)
+                ad = yol[len('assets/video/'):]
+                if ad.startswith('yt-'):
+                    kaynak_dizin = YT_ONBELLEK
+                shutil.copyfile(os.path.join(kaynak_dizin, ad), os.path.join(vdir, ad))
+                total += os.path.getsize(os.path.join(vdir, ad))
     return total
 
 

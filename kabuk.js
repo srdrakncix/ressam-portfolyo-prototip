@@ -234,6 +234,14 @@ function onizlemeIcin(route) {
     return { ust: t('nav_pub') + ' · ' + yay[0][0], ad: yay[0][1], alt: yay[0][2] };
   if (route === '/basin' && bas[0])
     return { ust: t('nav_press') + ' · ' + bas[0][0], ad: bas[0][1], alt: bas[0][2] };
+  if (route === '/fotograflar' && (SITE.photos || [])[0])
+    return { ust: t('nav_photos') + ' · ' + SITE.photos.length,
+             ad: kisalt(((L().photos || {})[SITE.photos[0].id] || [''])[0] || '', 120), alt: '' };
+  if (route === '/video' && (SITE.videos || [])[0]) {
+    const v = SITE.videos[0], vt = ((L().videos || {})[v.id] || {});
+    return { ust: t('nav_video') + ' · ' + SITE.videos.length, ad: vt.title || '',
+             alt: kisalt((vt.blurb || [''])[0] || '', 150) };
+  }
   if (route === '/iletisim')
     return { ust: t('nav_contact'),
              ad: SITE.artist.email || SITE.artist.phone ||
@@ -290,16 +298,15 @@ function menuModel() {
                     location.hash.replace(/^#/, '').indexOf('/galeri') === 0;
   const items = [];
   if (inGallery) items.push({ href: '/', label: t('gal_exit'), cikis: true });
-  items.push({ href: '/galeri', label: t('nav_gallery'), ozel: true });
-  items.push({ sep: true });
-  items.push({ href: '/son', label: t('nav_recent') });
-  SITE.series.forEach(s => items.push({ href: '/seri/' + s.key, label: L().series[s.key].title, indent: true }));
-  const sanatci = [['/atolye', 'nav_studio'], ['/biyografi', 'nav_bio'],
-                   ['/sergiler', 'nav_exh'], ['/koleksiyon', 'nav_coll'],
-                   ['/yayinlar', 'nav_pub'], ['/basin', 'nav_press'],
-                   ['/iletisim', 'nav_contact']].filter(([r]) => icerikVar(r));
-  if (sanatci.length) items.push({ group: t('nav_about_grp') });
-  sanatci.forEach(([href, k]) => items.push({ href, label: t(k) }));
+  /* MENÜ RESSAMIN SIRASIYLA (26 Kasım 2026, el yazısı listesi):
+     Biography, Selected works, Notes, Photos, Videos, Contact. İçi boş
+     sayfa menüde durmuyor (icerikVar): ressam panelden doldurdukça satır
+     kendiliğinden çıkar. Sergiler/koleksiyon/yayın/basın listede yok;
+     sayfaları duruyor ama menüden kalktı. */
+  [['/biyografi', 'nav_bio'], ['/galeri', 'nav_gallery'], ['/atolye', 'nav_studio'],
+   ['/fotograflar', 'nav_photos'], ['/video', 'nav_video'], ['/iletisim', 'nav_contact']]
+    .filter(([r]) => icerikVar(r))
+    .forEach(([href, k]) => items.push({ href, label: t(k) }));
   items.push({ sep: true });
   items.push({ href: '/yasal', label: t('nav_legal'), kucuk: true });
   return items;
@@ -319,6 +326,8 @@ function icerikVar(route) {
                                SITE.works.some((w) => w.collection || w.status);
     case '/yayinlar':   return n(SITE.publications);
     case '/basin':      return n(SITE.press);
+    case '/video':      return n(SITE.videos);
+    case '/fotograflar': return n(SITE.photos);
     case '/iletisim':   return !!(SITE.artist.email || SITE.artist.phone ||
                                   SITE.artist.instagram || SITE.artist.studio);
   }

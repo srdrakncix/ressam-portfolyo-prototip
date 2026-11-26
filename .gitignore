@@ -22,3 +22,6 @@ YEDEK-*.bundle
 
 # denemelerin ekran goruntuleri
 denemeler/*.png
+
+# derlemede indirilen YouTube kapakları
+.yt-kapak/
