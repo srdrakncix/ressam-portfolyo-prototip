@@ -93,10 +93,11 @@ with sync_playwright() as pw:
     pg.goto(ADRES + 'onizleme/#/fotograflar')
     pg.wait_for_timeout(1200)
     rotalar = pg.evaluate("[...document.querySelectorAll('#menu a.nav-item')].map(a => a.dataset.route)")
-    kontrol('fotoğraf yokken menüde Photos yok', '/fotograflar' not in rotalar, rotalar)
-    kontrol('fotoğraf yokken /fotograflar ana sayfaya düşüyor', pg.evaluate('location.hash') in ('', '#/'))
-    kontrol('menü sırası ressamınki (boşlar yok)',
-            [x for x in rotalar if x in BEKLENEN_SIRA] == [x for x in BEKLENEN_SIRA if x in rotalar], rotalar)
+    kontrol('menü ressamınki: altı satır, sırası aynı, boşlar da var',
+            [x for x in rotalar if x in BEKLENEN_SIRA] == list(BEKLENEN_SIRA), rotalar)
+    kontrol('fotoğraf yokken /fotograflar "hazırlanıyor" diyor',
+            pg.evaluate('location.hash') == '#/fotograflar' and
+            'This section is being prepared.' in pg.evaluate("document.body.innerText"))
     kontrol('menüde eski satırlar yok (Recent / seri / sergiler)',
             not any(x in rotalar for x in ('/son', '/sergiler', '/koleksiyon', '/yayinlar', '/basin'))
             and not any(x.startswith('/seri/') for x in rotalar), rotalar)

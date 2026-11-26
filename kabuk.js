@@ -202,6 +202,10 @@ function onizlemeIcin(route) {
                    aralik || null].filter(Boolean).join(' · '),
              img: yeniEser() };
   }
+  if (['/biyografi', '/atolye', '/fotograflar', '/video', '/iletisim'].includes(route) && !icerikVar(route))
+    return { ust: SITE.artist.mark, ad: t({ '/biyografi': 'nav_bio', '/atolye': 'nav_studio',
+             '/fotograflar': 'nav_photos', '/video': 'nav_video', '/iletisim': 'nav_contact' }[route]),
+             alt: t('page_soon') };
   if (route === '/galeri') {
     return { ust: t('gal_label'), ad: t('gal_title'), alt: kisalt(t('gal_sub'), 150), img: yeniEser() };
   }
@@ -299,13 +303,12 @@ function menuModel() {
   const items = [];
   if (inGallery) items.push({ href: '/', label: t('gal_exit'), cikis: true });
   /* MENÜ RESSAMIN SIRASIYLA (26 Kasım 2026, el yazısı listesi):
-     Biography, Selected works, Notes, Photos, Videos, Contact. İçi boş
-     sayfa menüde durmuyor (icerikVar): ressam panelden doldurdukça satır
-     kendiliğinden çıkar. Sergiler/koleksiyon/yayın/basın listede yok;
-     sayfaları duruyor ama menüden kalktı. */
+     Biography, Selected works, Notes, Photos, Videos, Contact. Ressam
+     menüyü böyle istedi: altı satır HER ZAMAN görünür. İçi henüz boş
+     olan sayfa "Bu bölüm hazırlanıyor" der (mekan.html icerikliyse).
+     Sergiler/koleksiyon/yayın/basın listede yok; sayfaları duruyor. */
   [['/biyografi', 'nav_bio'], ['/galeri', 'nav_gallery'], ['/atolye', 'nav_studio'],
    ['/fotograflar', 'nav_photos'], ['/video', 'nav_video'], ['/iletisim', 'nav_contact']]
-    .filter(([r]) => icerikVar(r))
     .forEach(([href, k]) => items.push({ href, label: t(k) }));
   items.push({ sep: true });
   items.push({ href: '/yasal', label: t('nav_legal'), kucuk: true });

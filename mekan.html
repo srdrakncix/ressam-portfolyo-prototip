@@ -1075,11 +1075,18 @@ const viewVideo = () => {
   });
 };
 
-/* Icerigi olmayan sanatci sayfasi cizilmiyor: eski bir baglantiyla
-   gelen ziyaretci bos sayfa yerine ana sayfaya duser, adres de ona
-   gore duzelir (menu isareti dogru satirda dursun). */
+/* Icerigi olmayan sayfa. Ressamin menusundeki alti bolum her zaman
+   menude (kabuk.js menuModel); bos olani baslik + "Bu bolum
+   hazirlaniyor" cizer. Menude olmayan eski sayfalar (sergiler,
+   koleksiyon...) bossa eskisi gibi ana sayfaya duser. */
+const MENU_BOLUM = { '/biyografi': ['biyografi', 'nav_bio'], '/atolye': ['atolye', 'nav_studio'],
+                     '/fotograflar': ['iletisim', 'nav_photos'], '/video': ['iletisim', 'nav_video'],
+                     '/iletisim': ['iletisim', 'nav_contact'] };
 const icerikliyse = (route, fn) => (...a) => {
   if (icerikVar(route)) return fn(...a);
+  const b = MENU_BOLUM[route];
+  if (b) return textPage(b[0], t(b[1]), (p) => p.appendChild(K.el('p', 'yakinda-not',
+    '<span style="color:var(--muted)">' + t('page_soon') + '</span>')));
   history.replaceState(null, '', location.pathname + location.search);
   viewHome();
 };

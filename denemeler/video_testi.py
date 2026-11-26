@@ -115,8 +115,10 @@ with sync_playwright() as pw:
     pg.goto(ADRES + 'onizleme/#/video')
     pg.wait_for_timeout(1200)
     menu = pg.evaluate("document.getElementById('menu').textContent")
-    kontrol('video yokken menüde "Videos" yok', 'Videos' not in menu, menu[:120])
-    kontrol('video yokken /video ana sayfaya düşüyor', pg.evaluate('location.hash') in ('', '#/'), pg.evaluate('location.hash'))
+    kontrol('video yokken de menüde "Videos" var (ressamın menüsü)', 'Videos' in menu, menu[:120])
+    kontrol('video yokken /video "hazırlanıyor" diyor',
+            pg.evaluate('location.hash') == '#/video' and
+            'This section is being prepared.' in pg.evaluate("document.body.innerText"), pg.evaluate('location.hash'))
     pg.close()
 
     # ── 1) panel: üç video ekle ───────────────────────────────────────────
