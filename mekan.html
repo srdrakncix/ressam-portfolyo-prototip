@@ -220,6 +220,11 @@ html.acilis #panel .k-fig::after {
 .page h1 + h2 { margin-top: 0; }
 .page p { margin-bottom: 15px; }
 .page .formula { font-size: var(--t-h2); line-height: 1.5; margin-bottom: 24px; }
+/* Notlar sayfasındaki görsel: metin sütunu genişliğinde, kırpılmadan. */
+.not-gorsel { margin: 30px 0 32px; }
+.not-gorsel img { display: block; width: 100%; height: auto; background: rgba(0,0,0,.04); }
+.not-gorsel figcaption { margin-top: 10px; font-size: var(--t-cap); color: var(--muted); }
+.page p.imza { margin-top: 26px; text-align: right; font-style: italic; color: var(--muted); }
 
 /* ── videolar ────────────────────────────────────────────────────────────── */
 /* Videolar sayfası metin sütunundan geniş: video küçük bir kutuda kalmasın. */
@@ -679,8 +684,29 @@ function textPage(bd, title, build) {
   panel.appendChild(p);
 }
 
+/* Notlar: ressamın metni; panelden bir görsel eklendiyse seçilen
+   paragraftan sonra, altında künyesiyle. Son paragraf "Paris, Kasım
+   2026" gibi kısa bir yer-tarih satırıysa imza gibi sağa yaslanır. */
 const viewAtolye = () => textPage('atolye', t('nav_studio'), (p) => {
-  L().statement.forEach(x => p.appendChild(K.el('p', null, x)));
+  const g = SITE.noteImage, par = L().statement;
+  const gorsel = () => {
+    const f = K.el('figure', 'not-gorsel');
+    const i = K.el('img');
+    i.src = g.src; i.alt = L().noteCaption || ''; i.decoding = 'async';
+    i.srcset = g.thumb + ' 900w, ' + g.src + ' ' + ((g.px || [2400])[0]) + 'w';
+    i.sizes = '(max-width: 760px) 92vw, 640px';
+    if (g.px) { i.width = g.px[0]; i.height = g.px[1]; }
+    f.appendChild(i);
+    if (L().noteCaption) f.appendChild(K.el('figcaption', null, L().noteCaption));
+    return f;
+  };
+  if (g && !g.after) p.appendChild(gorsel());
+  par.forEach((x, n) => {
+    const imza = n === par.length - 1 && par.length > 1 && x.length <= 48 && /\b\d{4}\.?$/.test(x);
+    p.appendChild(K.el('p', imza ? 'imza' : null, x));
+    if (g && g.after && (n + 1 === Math.min(g.after, par.length))) p.appendChild(gorsel());
+  });
+  if (g && !par.length) p.appendChild(gorsel());
 });
 
 const viewBio = () => textPage('biyografi', t('nav_bio'), (p) => {

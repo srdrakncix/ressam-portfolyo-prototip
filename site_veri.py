@@ -61,6 +61,8 @@ VIDEO_TURLERI = {
 KAPAK = r'[a-z0-9][a-z0-9-]{0,60}\.(webp|jpg)'
 # Fotoğraflar (panel → Fotoğraflar): icerik/gorseller/foto-<kimlik>.webp
 FOTO = r'foto-[a-z0-9-]{1,60}\.(webp|jpg)'
+# Notlar sayfasının görseli (panel → Sanatçı > Notlar): icerik/gorseller/not-<kimlik>.webp
+NOT_GORSEL = r'not-[a-z0-9-]{1,60}\.(webp|jpg)'
 
 
 def _hata(m):
@@ -183,6 +185,24 @@ def oku(yol=DOSYA):
 
     s['biyografi'] = _dilli(ham.get('biyografi'), 'biyografi')
     s['atolye_notu'] = _dilli(ham.get('atolye_notu'), 'atölye notu')
+    # Notlar sayfasında metnin arasına giren tek görsel (isteğe bağlı).
+    # paragraf: kaçıncı paragraftan SONRA duracağı (0 = metnin başı).
+    ag = ham.get('atolye_gorsel')
+    s['atolye_gorsel'] = None
+    if isinstance(ag, dict) and ag.get('dosya'):
+        if not re.fullmatch(NOT_GORSEL, str(ag.get('dosya'))):
+            print('UYARI  site.json notlar görseli anlaşılmadı -- atlandı')
+        else:
+            try:
+                oran = min(5.0, max(0.2, float(ag.get('oran') or 1)))
+            except (TypeError, ValueError):
+                oran = 1.0
+            try:
+                par = max(0, int(ag.get('paragraf') or 0))
+            except (TypeError, ValueError):
+                par = 0
+            s['atolye_gorsel'] = {'dosya': ag['dosya'], 'oran': round(oran, 4), 'paragraf': par,
+                                  'aciklama': _dilli(ag.get('aciklama'), 'notlar görseli açıklaması')}
 
     sergiler = []
     for i, x in enumerate(ham.get('sergiler') or []):

@@ -166,6 +166,7 @@ with sync_playwright() as pw:
     kontrol('fotoğraflı site denetimden geçti', r2.returncode == 0, r2.stdout[-300:])
     ksite = os.path.join(kopya, 'site')
     fas = sorted(os.listdir(os.path.join(ksite, 'assets', 'foto')))
+    fas = [x for x in fas if x.startswith('foto-')]   # not-*: Notlar sayfasının görseli
     kontrol('sitede yalnız görünen iki fotoğraf (büyük + küçük)', len(fas) == 4, fas)
     srv2 = sunucu(ksite)
     A2 = 'http://127.0.0.1:%d/onizleme/' % srv2.server_address[1]

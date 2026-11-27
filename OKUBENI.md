@@ -81,9 +81,16 @@ sergi, eskiz defteri). Panel en çok 2400 px'e küçültür, kenar KIRPMAZ. Site
 "Photos" sayfası: kendi oranında iki sütun, perdeyle açılış, büyük görünüm
 (oklar, Esc). Deneme: `denemeler/foto_testi.py`.
 
+**Notlar görseli** (27 Kasım 2026; panel → Sanatçı > Notlar; site.json
+`atolye_gorsel {dosya: not-*.webp, oran, paragraf, aciklama}`): Notes metninin
+arasına tek resim, seçilen paragraftan sonra, altında künyesi; kırpılmaz,
+`assets/foto/`'ya yazılır. Son paragraf kısa bir yer-tarih satırıysa imza gibi
+sağa yaslanır. Deneme: `denemeler/not_testi.py`.
+
 **Menü ressamın sırasıyla** (26 Kasım 2026, el yazısı liste): Biography,
 Selected Works (= galeri), Notes (= atölye notu), Photos, Videos, Contact;
-içi boş olan görünmez; sonda küçük "Legal notice". Sergiler/koleksiyon/
+altısı HER ZAMAN görünür, içi boş olan "This section is being prepared." der
+(27 Kasım); sonda küçük "Legal notice". Sergiler/koleksiyon/
 yayın/basın ve "Son resimler"/seri satırları menüden kalktı (sayfaları duruyor).
 
 **Kapıcı dal oynatmadan önce commit'i GitHub'dan okur:** tek ebeveyn, main için

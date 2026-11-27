@@ -702,7 +702,7 @@ const ILETISIM_YAZI = 'contact_body';
 
 const SITE_ETIKET = {
   yayin: 'Site durumu', ana_dil: 'Sitenin ana dili', gorunum: 'Görünüm (arka plan)', sanatci: 'Sanatçı ve iletişim', ana_sayfa: 'Ana sayfa',
-  seriler: 'Seriler', biyografi: 'Biyografi', atolye_notu: 'Atölye notu',
+  seriler: 'Seriler', biyografi: 'Biyografi', atolye_notu: 'Notlar', atolye_gorsel: 'Notlar görseli',
   sergiler: 'Sergiler', koleksiyonlar: 'Koleksiyonlar', yayinlar: 'Yayınlar',
   basin: 'Basın', yazilar: 'Menü ve yazılar', videolar: 'Videolar', fotograflar: 'Fotoğraflar',
 };
@@ -1408,6 +1408,13 @@ function yazilacaklar(t = T) {
     if (t.gorsel[p] && t.gorsel[p] !== K.dosya[p]) d.push({ yol: p, sha: t.gorsel[p] });
   }
   for (const f of K.site.fotograflar || []) for (const p of fYol(f))
+    if (!simdiki.has(p) && K.dosya[p]) d.push({ yol: p, sil: true });
+  /* Notlar görseli: aynı kural. */
+  for (const f of [t.site.atolye_gorsel].filter(Boolean)) for (const p of fYol(f)) {
+    simdiki.add(p);
+    if (t.gorsel[p] && t.gorsel[p] !== K.dosya[p]) d.push({ yol: p, sha: t.gorsel[p] });
+  }
+  for (const f of [K.site.atolye_gorsel].filter(Boolean)) for (const p of fYol(f))
     if (!simdiki.has(p) && K.dosya[p]) d.push({ yol: p, sil: true });
   /* Aynı yol hem yazılıp hem silinmesin: yazma kazanır. */
   const yazilan = new Set(d.filter((x) => !x.sil).map((x) => x.yol));
@@ -2222,6 +2229,11 @@ function cizVideolar(m) {
    "Photos" sayfasında kendi oranında (kırpılmadan) görünür. Fotoğraf
    tarayıcıda en çok 2400 px'e küçültülür; kenarı kırpılmaz. */
 const fotoKimligi = () => 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+/* Yeni yüklenen görsel yayınlandıktan sonra sitede ancak derleme bitince
+   çıkıyor (bir iki dakika); o arada kırık resim yerine bir not. */
+const onizResim = (adres) => h('img', { src: adres, alt: '',
+  onerror: (e) => e.currentTarget.replaceWith(h('span', { class: 'ipucu', style: 'margin:0;padding:12px;color:#ddd',
+    text: 'Yayınlandı — önizleme site güncellenince (1–2 dk) görünür.' })) });
 function fotoAdresi(f) {
   const sha = T.gorsel[GORSEL + f.dosya];
   if (sha && yerel[sha]) return yerel[sha];
@@ -2259,6 +2271,60 @@ async function fotoEkle(dosyalar) {
   if (tamam) bildir(tamam + ' fotoğraf eklendi. İsterseniz altına açıklama yazın; siteye çıkması için Yayınla.', 5000);
 }
 
+/* Notlar sayfasının görseli: tek resim, metnin arasında, kırpılmadan. */
+async function notGorselKoy(d) {
+  if (!d) return;
+  yukleniyor.add('not-gorsel'); cubukYaz(); ciz();
+  try {
+    const g = await gorselHazirla(d, false);
+    const sha = await blobYukle(g.blob);
+    const ad = 'not-' + fotoKimligi() + '.' + g.uz;
+    T.gorsel[GORSEL + ad] = sha;
+    yerel[sha] = URL.createObjectURL(g.blob);
+    const eski = T.site.atolye_gorsel || {};
+    T.site.atolye_gorsel = { dosya: ad, oran: Math.round(g.oran * 10000) / 10000,
+      paragraf: eski.paragraf == null ? 3 : eski.paragraf,
+      aciklama: Object.assign({ tr: '', en: '', fr: '' }, eski.aciklama) };
+    bildir('Görsel eklendi. Siteye çıkması için Yayınla.', 4000);
+  } catch (e) {
+    bildir(e.message, 7000);
+  } finally {
+    yukleniyor.delete('not-gorsel');
+    degisti(); ciz();
+  }
+}
+
+function notGorselAlani() {
+  const g = T.site.atolye_gorsel;
+  const yuk = yukleniyor.has('not-gorsel');
+  const sec = h('input', { type: 'file', accept: 'image/*', hidden: true, id: 'not-gorsel-dosya',
+    onchange: (e) => { const d = e.target.files[0]; e.target.value = ''; notGorselKoy(d); } });
+  const dugmeler = h('div', { class: 'video-dugmeler', style: 'justify-content:flex-start;margin:6px 0 12px' },
+    h('button', { class: 'dugme', type: 'button', disabled: yuk, onclick: () => sec.click() },
+      yuk ? 'Yükleniyor…' : (g ? 'Görseli değiştir' : 'Görsel ekle')), sec,
+    g ? h('button', { class: 'dugme kucuk tehlike', type: 'button', disabled: yuk,
+      onclick: async () => {
+        if (!await onayla('Notlar görseli kaldırılsın mı?', 'Yalnız görsel kalkar, metin durur.', 'Kaldır', true)) return;
+        T.site.atolye_gorsel = null; degisti(); ciz();
+      } }, 'Kaldır') : '');
+  if (!g) return h('div', { class: 'not-gorsel-alani' },
+    h('div', { class: 'etiket', style: 'margin:16px 0 6px', text: 'Görsel (isteğe bağlı)' }), dugmeler,
+    h('p', { class: 'ipucu', style: 'margin:0' }, 'Metnin arasına bir resim koyabilirsiniz; kırpılmadan, altında künyesiyle görünür.'));
+  const adres = fotoAdresi(g);
+  const toplam = Math.max(1, ((T.site.atolye_notu.tr || T.site.atolye_notu.en || T.site.atolye_notu.fr || '')
+    .split(/\n\s*\n/).filter((x) => x.trim()).length));
+  const yer = h('select', { onchange: (e) => { g.paragraf = Number(e.target.value); degisti(); } },
+    Array.from({ length: toplam + 1 }, (_, n) => h('option', { value: n, selected: (g.paragraf || 0) === n ? '' : null },
+      n === 0 ? 'Metnin başında' : (n === toplam ? 'Metnin sonunda' : n + '. paragraftan sonra'))));
+  return h('div', { class: 'not-gorsel-alani' },
+    h('div', { class: 'etiket', style: 'margin:16px 0 6px', text: 'Görsel' }),
+    h('div', { class: 'video-on foto-on', style: '--oran:' + (g.oran || 1) + ';max-width:420px' },
+      adres ? onizResim(adres) : ''),
+    dugmeler,
+    h('div', { class: 'etiket', style: 'margin:16px 0 6px', text: 'Sayfadaki yeri' }), yer,
+    dilAlani({ etiket: 'Görselin altındaki yazı (ör. 45 × 32 cm, keten tuval üzerine yağlıboya, 2026)', nesne: g.aciklama }));
+}
+
 function cizFotograflar(m) {
   m.append(bolumBasi('Fotoğraflar', 'Atölye, sergi, eskiz defteri … eser olmayan fotoğraflarınız. Sitede “Photos” sayfasında, ' +
     'sırayla ve kırpılmadan görünür. Hiç fotoğraf yoksa o sayfa menüde de çıkmaz.'));
@@ -2289,7 +2355,7 @@ function cizFotograflar(m) {
         } }, 'Sil'));
     const adres = yuk ? '' : fotoAdresi(f);
     const on = h('div', { class: 'video-on foto-on', style: '--oran:' + (f.oran || 1) },
-      adres ? h('img', { src: adres, alt: '' }) : h('span', { text: yuk ? 'Yükleniyor…' : '' }));
+      adres ? onizResim(adres) : h('span', { text: yuk ? 'Yükleniyor…' : '' }));
     m.append(h('section', { class: 'kart video-kart' + (f.gizli ? ' gizli-video' : ''), 'data-foto': f.kimlik },
       h('div', { class: 'kart-bas' }, h('div', {}, h('h2', { text: ad }), h('p', { class: 'alt', text: f.gizli ? 'gizli' : '' })), sag),
       h('div', { class: 'video-govde' }, on,
@@ -2830,8 +2896,9 @@ function cizSanatci(m) {
       metinAlani({ etiket: 'Yaşadığı ve çalıştığı şehir', nesne: sn, anahtar: 'sehir', yer: 'örn. Paris' }))));
   m.append(kart('Biyografi', 'Paragrafları boş bir satırla ayırın.', durumCipi(doluMu(T.site.biyografi)),
     dilAlani({ etiket: 'Biyografi metni', nesne: T.site.biyografi, cok: true, satir: 9, oninput: () => {} })));
-  m.append(kart('Atölye notu', 'Sanatçının kendi sözleri. Paragrafları boş bir satırla ayırın.', durumCipi(doluMu(T.site.atolye_notu)),
-    dilAlani({ etiket: 'Atölye notu metni', nesne: T.site.atolye_notu, cok: true, satir: 7 })));
+  m.append(kart('Notlar', 'Menüdeki “Notes” sayfası: sanatçının kendi sözleri. Paragrafları boş bir satırla ayırın.', durumCipi(doluMu(T.site.atolye_notu)),
+    dilAlani({ etiket: 'Not metni', nesne: T.site.atolye_notu, cok: true, satir: 9 }),
+    notGorselAlani()));
 
   m.append(kart('Sergiler', 'Sitede yıla göre, yeniden eskiye sıralanır.', durumCipi(T.site.sergiler.length),
     satirListesi({ liste: T.site.sergiler, ekleYazi: 'Sergi ekle',

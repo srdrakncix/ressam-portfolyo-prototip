@@ -321,6 +321,7 @@ def build_data():
         'works':        works,
         'videos':       videolar(S),
         'photos':       fotograflar(S),
+        'noteImage':    not_gorseli(S),
         'i18n':         i18n,
         # render() bunlari sayfa verisine yazmadan once cekip aliyor.
         '_ana':         S['ana_sayfa'],
@@ -391,6 +392,20 @@ def fotograflar(S):
     return out
 
 
+def not_gorseli(S):
+    """Notlar sayfasındaki görsel. Fotoğraflarla aynı biçimde yazılıyor
+    (assets/foto/, kırpılmadan); dosyası yoksa sayfa görselsiz çıkar."""
+    g = S.get('atolye_gorsel')
+    if not g:
+        return None
+    if not os.path.exists(os.path.join(GORSEL_DIZIN, g['dosya'])):
+        print('UYARI  notlar görseli yok, atlandı -> icerik/gorseller/' + g['dosya'])
+        return None
+    temel = os.path.splitext(g['dosya'])[0]
+    return {'src': 'assets/foto/' + temel + '.webp', 'thumb': 'assets/foto/' + temel + '-900.webp',
+            'ratio': g['oran'], 'after': g['paragraf'], '_dosya': g['dosya']}
+
+
 def videolar(S):
     """Videolar sayfası (panel → Videolar). Dosyası olmayan video atlanıyor:
     yarım bir yükleme siteyi yayınlanamaz hâle getirmesin. Kapak yoksa
@@ -453,6 +468,7 @@ def build_i18n(S, UI, works):
                              for x in S['yayinlar']],
             'press':        [[x['yil'], x['baslik'], V.dilde(x['kunye'], lang)]
                              for x in S['basin']],
+            'noteCaption':  V.dilde(S['atolye_gorsel']['aciklama'], lang) if S.get('atolye_gorsel') else '',
             'photos':       {f['kimlik']: V.paragraflar(V.dilde(f['aciklama'], lang))
                              for f in S['fotograflar']},
             'videos':       {v['kimlik']: {'title': V.dilde(v['baslik'], lang),
@@ -526,7 +542,7 @@ def write_assets(data, out_dir):
     # Fotoğraflar: assets/foto/<ad>.webp (en çok 2400 px) + <ad>-900.webp
     # (ızgara). Oran korunuyor; kırpma yok.
     fdir = os.path.join(adir, 'foto')
-    for f in data.get('photos') or []:
+    for f in (data.get('photos') or []) + ([data['noteImage']] if data.get('noteImage') else []):
         os.makedirs(fdir, exist_ok=True)
         im = Image.open(os.path.join(GORSEL_DIZIN, f.pop('_dosya')))
         im = ImageOps.exif_transpose(im).convert('RGB')
@@ -537,7 +553,7 @@ def write_assets(data, out_dir):
             hedef = os.path.join(adir, yol[len('assets/'):])
             kucuk.save(hedef, 'WEBP', quality=88, method=6)
             total += os.path.getsize(hedef)
-    for f in data.get('photos') or []:
+    for f in (data.get('photos') or []) + ([data['noteImage']] if data.get('noteImage') else []):
         f.pop('_dosya', None)
 
     # Videolar ve kapakları: assets/video/ (dosyanın kendisi, yeniden
