@@ -284,14 +284,28 @@ html.acilis #panel .k-fig::after {
 /* Fotoğraflar: kendi oranında, iki sütunlu akış; kırpma yok. */
 .fotolar { columns: 2 300px; column-gap: clamp(18px, 3vw, 34px); margin-top: 8px; }
 .foto { break-inside: avoid; margin: 0 0 clamp(18px, 3vw, 34px); }
+/* ESKİ KÂĞIT BASKI (27 Kasım 2026, ressamın isteği): fotoğraf, beyaz
+   paylı ve kenarı tırtıklı (makasla kesilmiş gibi) bir kâğıda basılmış,
+   masaya konmuş gibi hafif gölgeli. Tırtık her fotoğrafın oranına göre
+   JS'te çiziliyor (tirtik()); gölge kâğıdın biçimini izlesin diye
+   box-shadow değil drop-shadow. Fotoğrafın kendisi kırpılmıyor. */
 .foto-kare {
-  display: block; width: 100%; padding: 0; border: 0; cursor: zoom-in;
-  aspect-ratio: var(--oran, 1); background: #e9e5dd; overflow: hidden;
-  transition: clip-path 1.2s var(--ease) var(--gecikme, 0ms), translate 1.2s var(--ease) var(--gecikme, 0ms);
+  display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in;
+  filter: drop-shadow(0 1px 1.5px rgba(40, 30, 20, .22)) drop-shadow(0 8px 14px rgba(40, 30, 20, .14));
+  clip-path: inset(-40px);
+  transition: clip-path 1.2s var(--ease) var(--gecikme, 0ms), translate 1.2s var(--ease) var(--gecikme, 0ms),
+              rotate .6s var(--ease);
 }
-.foto-kare img { width: 100%; height: 100%; display: block; filter: brightness(.97); transition: filter .5s var(--ease); }
-@media (hover: hover) { .foto-kare:hover img { filter: brightness(1.04); } }
-.foto-kare:focus-visible { outline-offset: 4px; }
+.foto-kare .baski {
+  display: block; padding: clamp(9px, 4.2%, 20px); background: #f7f3ea;
+  background-image: radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.55), transparent 60%),
+                    linear-gradient(180deg, rgba(120,100,70,.03), rgba(120,100,70,.07));
+}
+.foto-kare img { width: 100%; height: auto; aspect-ratio: var(--oran, 1); display: block;
+  box-shadow: 0 0 0 1px rgba(60, 45, 30, .10); filter: brightness(.97) sepia(.06);
+  transition: filter .5s var(--ease); }
+@media (hover: hover) { .foto-kare:hover img { filter: brightness(1.04) sepia(.03); } }
+.foto-kare:focus-visible { outline-offset: 6px; }
 .foto-yazi { margin: 10px 0 0; font-size: var(--t-cap); line-height: 1.6; color: var(--muted);
   transition: opacity .8s calc(var(--gecikme, 0ms) + 300ms); }
 .foto.bekliyor .foto-kare { clip-path: inset(0 0 100% 0); translate: 0 30px; }
@@ -1021,6 +1035,29 @@ function fotoAc(i, kaynakKare) {
   kapat.focus({ preventScroll: true });
 }
 
+/* Eski fotoğraf kâğıdının tırtıklı kenarı: dört kenar boyunca düzenli
+   küçük dalgalar (deckle edge). Diş sayısı kenarın uzunluğuyla orantılı,
+   derinlik piksel cinsinden sabit; her fotoğrafta biraz farklı (tohum). */
+function tirtik(oran, tohum) {
+  const D = 3.2, YATAY = 30, DIKEY = Math.max(8, Math.round(YATAY / oran));
+  let s = (tohum + 1) * 9301;
+  const rnd = () => ((s = (s * 49297 + 233280) % 233280) / 233280);
+  const nokta = [];
+  const kenar = (n, yaz) => {
+    const adim = 4;
+    for (let k = 0; k < n * adim; k++) {
+      const u = k / (n * adim);
+      const d = D * (0.5 + 0.5 * Math.cos(2 * Math.PI * (k / adim))) * (0.8 + 0.4 * rnd());
+      nokta.push(yaz(u * 100, d));
+    }
+  };
+  kenar(YATAY, (p, d) => p.toFixed(2) + '% ' + d.toFixed(2) + 'px');
+  kenar(DIKEY, (p, d) => 'calc(100% - ' + d.toFixed(2) + 'px) ' + p.toFixed(2) + '%');
+  kenar(YATAY, (p, d) => (100 - p).toFixed(2) + '% calc(100% - ' + d.toFixed(2) + 'px)');
+  kenar(DIKEY, (p, d) => d.toFixed(2) + 'px ' + (100 - p).toFixed(2) + '%');
+  return 'polygon(' + nokta.join(', ') + ')';
+}
+
 const viewFotograflar = () => {
   if (vkutuKapat) vkutuKapat(true);
   textPage('video', t('nav_photos'), (p) => {
@@ -1038,7 +1075,10 @@ const viewFotograflar = () => {
       const im = K.el('img');
       im.src = f.thumb; im.alt = y[0] || ''; im.loading = i < 4 ? 'eager' : 'lazy'; im.decoding = 'async';
       if (f.px) { im.width = f.px[0]; im.height = f.px[1]; }
-      kare.appendChild(im);
+      const baski = K.el('span', 'baski');
+      baski.style.clipPath = tirtik(f.ratio || 1, i);
+      baski.appendChild(im);
+      kare.appendChild(baski);
       kare.addEventListener('click', () => fotoAc(i, kare));
       b.appendChild(kare);
       if (y.length) {
